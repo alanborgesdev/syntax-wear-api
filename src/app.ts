@@ -5,9 +5,7 @@ import helmet from "@fastify/helmet";
 import "dotenv/config";
 import cors from "@fastify/cors";
 import Fastify from "fastify";
-import { request } from "node:http";
-import { uptime } from "node:process";
-import { timeStamp } from "node:console";
+import productRoutes from "./routes/products.routes.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 
@@ -23,6 +21,8 @@ fastify.register(cors, {
 fastify.register(helmet, {
     contentSecurityPolicy: false,
 });
+
+fastify.register(productRoutes, { prefix: "/products" });
 
 // Declare a route
 fastify.get("/", async (request, reply) => {
