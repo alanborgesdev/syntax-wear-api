@@ -6,6 +6,8 @@ import "dotenv/config";
 import cors from "@fastify/cors";
 import Fastify from "fastify";
 import productRoutes from "./routes/products.routes.js";
+import swagger from "@fastify/swagger";
+import scalar from "@scalar/fastify-api-reference";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 
@@ -20,6 +22,40 @@ fastify.register(cors, {
 
 fastify.register(helmet, {
     contentSecurityPolicy: false,
+});
+
+fastify.register(swagger, {
+    openapi: {
+        openapi: "3.0.0",
+        info: {
+            title: "Syntax Wear API",
+            description: "API para o e-commerce Syntax Wear",
+            version: "1.0.0",
+        },
+        servers: [
+            {
+                url: `http://localhost:${PORT}`,
+                description: "Servidor de desenvolvimento",
+            },
+        ],
+        components: {
+            securitySchemes: {
+                bearerAuth: {
+                    type: "http",
+                    scheme: "bearer",
+                    bearerFormat: "JWT",
+                    description: "Autenticação via token JWT",
+                },
+            },
+        },
+    },
+});
+
+fastify.register(scalar, {
+    routePrefix: "/api-docs",
+    configuration: {
+        theme: "dark",
+    },
 });
 
 fastify.register(productRoutes, { prefix: "/products" });
