@@ -24,12 +24,10 @@ export default async function authRoutes(fastify: FastifyInstance) {
                         },
                         email: {
                             type: "string",
-                            format: "email",
                             description: "Email do usuário",
                         },
                         password: {
                             type: "string",
-                            minLength: 6,
                             description: "Senha do usuário",
                             examples: ["senha123"],
                         },
@@ -40,7 +38,6 @@ export default async function authRoutes(fastify: FastifyInstance) {
                         },
                         birthDate: {
                             type: "string",
-                            format: "date",
                             description: "Data de nascimento (AAAA-MM-DD)",
                             examples: ["1998-05-20"],
                         },
@@ -69,12 +66,10 @@ export default async function authRoutes(fastify: FastifyInstance) {
                     properties: {
                         email: {
                             type: "string",
-                            format: "email",
                             description: "Email do usuário",
                         },
                         password: {
                             type: "string",
-                            minLength: 6,
                             description: "Senha do usuário",
                             examples: ["senha123"],
                         },

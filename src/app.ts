@@ -4,12 +4,13 @@
 import helmet from "@fastify/helmet";
 import "dotenv/config";
 import cors from "@fastify/cors";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 import productRoutes from "./routes/products.routes.js";
 import swagger from "@fastify/swagger";
 import scalar from "@scalar/fastify-api-reference";
 import jwt from "@fastify/jwt";
 import authRoutes from "./routes/auth.routes.js";
+import { errorHandler } from "./middlewares/error.midddleware.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
 
@@ -18,8 +19,8 @@ const fastify = Fastify({
 });
 
 fastify.register(jwt, {
-    secret: process.env.JWT_SECRET!
-})
+    secret: process.env.JWT_SECRET!,
+});
 
 fastify.register(cors, {
     origin: true,
@@ -83,6 +84,8 @@ fastify.get("/health", async (request, reply) => {
         timeStamp: new Date().toISOString(),
     };
 });
+
+fastify.setErrorHandler(errorHandler);
 
 // Run the server!
 fastify.listen({ port: PORT }, function (err, address) {
