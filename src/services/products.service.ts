@@ -1,5 +1,5 @@
 import { prisma } from "../utils/prisma.js";
-import { ProductFilters } from "../types/index.js";
+import { ProductFilters, type CreateProduct } from "../types/index.js";
 
 export const getProducts = async (filter: ProductFilters) => {
     const {
@@ -86,4 +86,19 @@ export const getProductById = async (id: number) => {
         throw new Error(`Produto não encontrado.`);
     }
     return product;
+};
+
+export const createProduct = async (data: CreateProduct) => {
+    const existingProduct = await prisma.product.findUnique({
+        where: { slug: data.slug },
+    });
+
+    if (existingProduct) {
+        throw new Error("Slug já existe. Escolha outro slug.");
+    }
+
+    const newProduct = await prisma.product.create({
+        data,
+    });
+    return newProduct;
 };

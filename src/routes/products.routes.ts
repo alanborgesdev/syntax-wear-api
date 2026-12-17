@@ -1,9 +1,13 @@
 import type { FastifyInstance } from "fastify";
-import { listProducts } from "../controllers/products.controller.js";
+import {
+    createNewProduct,
+    getProduct,
+    listProducts,
+} from "../controllers/products.controller.js";
 import { authenticate } from "../middlewares/auth.middlewares.js";
 
 export default async function productRoutes(fastify: FastifyInstance) {
-    fastify.addHook("onRequest", authenticate);
+    // fastify.addHook("onRequest", authenticate);
     fastify.get(
         "/",
         {
@@ -38,8 +42,176 @@ export default async function productRoutes(fastify: FastifyInstance) {
                         },
                     },
                 },
+                response: {
+                    200: {
+                        description: "Lista de produtos",
+                        type: "object",
+                        properties: {
+                            data: {
+                                type: "array",
+                                items: {
+                                    type: "object",
+                                    properties: {
+                                        id: { type: "number" },
+                                        name: { type: "string" },
+                                        price: { type: "number" },
+                                        createdAt: {
+                                            type: "string",
+                                            format: "date-time",
+                                        },
+                                        color: { type: "string" },
+                                        description: { type: "string" },
+                                        stock: { type: "number" },
+                                        sizes: {
+                                            type: "array",
+                                            items: { type: "string" },
+                                        },
+                                        images: {
+                                            type: "array",
+                                            items: {
+                                                type: "string",
+                                                format: "uri",
+                                            },
+                                        },
+                                        colors: {
+                                            type: "array",
+                                            items: { type: "string" },
+                                        },
+                                        active: { type: "boolean" },
+                                        updatedAt: {
+                                            type: "string",
+                                            format: "date-time",
+                                        },
+                                    },
+                                },
+                            },
+                            total: { type: "number" },
+                            page: { type: "number" },
+                            limit: { type: "number" },
+                            totalPages: { type: "number" },
+                        },
+                    },
+                    401: {
+                        description: "Não autorizado",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                },
             },
         },
         listProducts,
+    );
+
+    fastify.get(
+        "/:id",
+        {
+            schema: {
+                tags: ["Products"],
+                description: "Obtém detalhes de um produto pelo ID",
+                params: {
+                    type: "object",
+                    properties: {
+                        id: {
+                            type: "number",
+                        },
+                    },
+                    required: ["id"],
+                },
+                response: {
+                    200: {
+                        description: "Produto encontrado",
+                        type: "object",
+                        properties: {
+                            id: { type: "number" },
+                            name: { type: "string" },
+                            price: { type: "number" },
+                            createdAt: { type: "string", format: "date-time" },
+                            color: { type: "string" },
+                            description: { type: "string" },
+                            stock: { type: "number" },
+                            sizes: {
+                                type: "array",
+                                items: { type: "string" },
+                            },
+                            images: {
+                                type: "array",
+                                items: { type: "string", format: "uri" },
+                            },
+                            colors: {
+                                type: "array",
+                                items: { type: "string" },
+                            },
+                            active: { type: "boolean" },
+                            updatedAt: { type: "string", format: "date-time" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    401: {
+                        description: "Não autorizado",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        getProduct,
+    );
+
+    fastify.post(
+        "/",
+        {
+            schema: {
+                tags: ["Products"],
+                description: "Cria um novo produto",
+                required: [
+                    "name",
+                    "description",
+                    "price",
+                    "slug",
+                    "stock",
+                    "active",
+                ],
+                body: {
+                    type: "object",
+                    properties: {
+                        name: { type: "string" },
+                        description: { type: "string" },
+                        price: { type: "number" },
+                        stock: { type: "number" },
+                        active: { type: "boolean" },
+                        colors: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                        sizes: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                        images: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        createNewProduct,
     );
 }

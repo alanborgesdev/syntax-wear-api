@@ -1,4 +1,4 @@
-import z from "zod";
+import z, { size, slugify, string } from "zod";
 
 export const loginSchema = z.object({
     email: z.email("Email inválido"),
@@ -39,4 +39,16 @@ export const productFiltersSchema = z.object({
     search: z.string().optional(),
     sortBy: z.enum(["price", "name", "createdAt"]).optional(),
     sortOrder: z.enum(["asc", "desc"]).optional(),
+});
+
+export const createProductSchema = z.object({
+    name: z.string().min(1, "Nome é obrigatório"),
+    description: z.string().min(1, "Descrição é obrigatória"),
+    price: z.number().nonnegative("Preço deve ser positivo"),
+    colors: z.array(z.string()).optional(),
+    sizes: z.array(z.string()).optional(),
+    slug: z.string().min(1, "Slug é obrigatório"),
+    stock: z.number().int().nonnegative("Estoque deve ser positivo"),
+    active: z.boolean(),
+    images: z.array(z.string()).optional(),
 });

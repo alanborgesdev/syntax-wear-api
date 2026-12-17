@@ -87,12 +87,25 @@ const products: Prisma.ProductCreateManyInput[] = [
 ];
 
 try {
-    const result = await prisma.product.createMany({
-        data: products,
-        skipDuplicates: true,
-    });
+    for (const product of products) {
+        const images = [
+            `https://placehold.co/600x400?text=${product.slug}+1`,
+            `https://placehold.co/600x400?text=${product.slug}+2`,
+        ];
+        const sizes = product.slug.startsWith("bone")
+            ? []
+            : product.slug.startsWith("calca")
+              ? ["38", "40", "42", "44"]
+              : ["S", "M", "L"];
 
-    console.log(`${result.count} de ${products.length} produtos inseridos.`);
+        await prisma.product.upsert({
+            where: { slug: product.slug },
+            update: { images, sizes },
+            create: { ...product, images, sizes },
+        });
+    }
+
+    console.log(`${products.length} produtos criados ou atualizados.`);
 } finally {
     await prisma.$disconnect();
 }
