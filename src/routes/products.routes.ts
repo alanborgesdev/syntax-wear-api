@@ -3,6 +3,7 @@ import {
     createNewProduct,
     getProduct,
     listProducts,
+    updateExistingProduct,
 } from "../controllers/products.controller.js";
 import { authenticate } from "../middlewares/auth.middlewares.js";
 
@@ -210,8 +211,103 @@ export default async function productRoutes(fastify: FastifyInstance) {
                         },
                     },
                 },
+                response: {
+                    201: {
+                        description: "Produto criado com sucesso",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            errors: {},
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
             },
         },
         createNewProduct,
+    );
+
+    fastify.put(
+        "/:id",
+        {
+            schema: {
+                tags: ["Products"],
+                description: "Cria um novo produto",
+                required: [
+                    "name",
+                    "description",
+                    "price",
+                    "slug",
+                    "stock",
+                    "active",
+                ],
+                body: {
+                    type: "object",
+                    properties: {
+                        name: { type: "string" },
+                        description: { type: "string" },
+                        price: { type: "number" },
+                        stock: { type: "number" },
+                        active: { type: "boolean" },
+                        colors: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                        sizes: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                        images: {
+                            type: "array",
+                            items: { type: "string" },
+                        },
+                    },
+                },
+                response: {
+                    200: {
+                        description: "Produto atualizado com sucesso",
+                        type: "object",
+                        properties: {
+                            id: { type: "number" },
+                            name: { type: "string" },
+                            description: { type: "string" },
+                            price: { type: "number" },
+                            stock: { type: "number" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            errors: {},
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        updateExistingProduct,
     );
 }

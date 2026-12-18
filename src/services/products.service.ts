@@ -1,5 +1,9 @@
 import { prisma } from "../utils/prisma.js";
-import { ProductFilters, type CreateProduct } from "../types/index.js";
+import {
+    ProductFilters,
+    type CreateProduct,
+    type UpdateProduct,
+} from "../types/index.js";
 
 export const getProducts = async (filter: ProductFilters) => {
     const {
@@ -101,4 +105,29 @@ export const createProduct = async (data: CreateProduct) => {
         data,
     });
     return newProduct;
+};
+
+export const updateProduct = async (id: number, data: UpdateProduct) => {
+    const existingProduct = await prisma.product.findUnique({
+        where: { id },
+    });
+
+    if (!existingProduct) {
+        throw new Error(`Produto não encontrado.`);
+    }
+
+    if (data.slug) {
+        const slugExists = await prisma.product.findUnique({
+            where: { slug: data.slug },
+        });
+
+        if (slugExists && slugExists.id !== id) {
+            throw new Error("Slug já existe. Escolha outro slug.");
+        }
+    }
+    const updatedProduct = await prisma.product.update({
+        where: { id },
+        data,
+    });
+    return updatedProduct;
 };

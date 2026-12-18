@@ -19,7 +19,7 @@ export interface RegisterRequest extends AuthRequest {
     cpf?: string;
     dateOfBirth?: string;
     phone?: string;
-    role?: 'USER' | 'ADMIN'
+    role?: "USER" | "ADMIN";
 }
 
 export interface CreateProduct {
@@ -32,4 +32,13 @@ export interface CreateProduct {
     stock: number;
     active: boolean;
     images?: string[];
+}
+
+export interface UpdateProduct extends Partial<CreateProduct> {
+    name?: string;
+    description?: string;
+    price?: number;
+    slug?: string;
+    stock?: number;
+    active?: boolean;
 }
