@@ -1,11 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import {
     createNewProduct,
+    deleteExistingProduct,
     getProduct,
     listProducts,
     updateExistingProduct,
 } from "../controllers/products.controller.js";
-import { authenticate } from "../middlewares/auth.middlewares.js";
 
 export default async function productRoutes(fastify: FastifyInstance) {
     // fastify.addHook("onRequest", authenticate);
@@ -309,5 +309,44 @@ export default async function productRoutes(fastify: FastifyInstance) {
             },
         },
         updateExistingProduct,
+    );
+
+    fastify.delete(
+        "/:id",
+        {
+            schema: {
+                tags: ["Products"],
+                description: "Deleta um produto pelo ID",
+                params: {
+                    type: "object",
+                    properties: {
+                        id: { type: "number" },
+                    },
+                    required: ["id"],
+                },
+                response: {
+                    204: {
+                        description: "Produto deletado com sucesso",
+                        type: "object",
+                    },
+                    404: {
+                        description: "Produto não encontrado",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        deleteExistingProduct,
     );
 }
