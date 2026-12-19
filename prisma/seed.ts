@@ -3,7 +3,19 @@ import { Prisma, PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-const products: Prisma.ProductCreateManyInput[] = [
+const categories = [
+    { name: "Camisetas", slug: "camisetas" },
+    { name: "Moletons", slug: "moletons" },
+    { name: "Roupas", slug: "roupas" },
+    { name: "Acessórios", slug: "acessorios" },
+    { name: "Geral", slug: "geral" },
+];
+
+type SeedProduct = Omit<Prisma.ProductCreateManyInput, "categoryId"> & {
+    categorySlug: string;
+};
+
+const products: SeedProduct[] = [
     {
         name: "Camiseta Syntax Essential",
         slug: "camiseta-syntax-essential",
@@ -11,6 +23,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("79.90"),
         colors: ["Preto", "Branco"],
         stock: 30,
+        categorySlug: "camisetas",
     },
     {
         name: "Camiseta Oversized Dev",
@@ -19,6 +32,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("99.90"),
         colors: ["Preto", "Areia"],
         stock: 24,
+        categorySlug: "camisetas",
     },
     {
         name: "Moletom Syntax Code",
@@ -27,6 +41,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("189.90"),
         colors: ["Preto", "Cinza"],
         stock: 18,
+        categorySlug: "moletons",
     },
     {
         name: "Jaqueta Dev Windbreaker",
@@ -35,6 +50,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("229.90"),
         colors: ["Preto", "Verde"],
         stock: 12,
+        categorySlug: "roupas",
     },
     {
         name: "Calça Cargo Utility",
@@ -43,6 +59,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("179.90"),
         colors: ["Preto", "Caqui"],
         stock: 16,
+        categorySlug: "roupas",
     },
     {
         name: "Bermuda Tech Comfort",
@@ -51,6 +68,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("119.90"),
         colors: ["Preto", "Azul-marinho"],
         stock: 20,
+        categorySlug: "roupas",
     },
     {
         name: "Boné Syntax Minimal",
@@ -59,6 +77,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("69.90"),
         colors: ["Preto", "Branco"],
         stock: 22,
+        categorySlug: "acessorios",
     },
     {
         name: "Camiseta Pixel Art",
@@ -67,6 +86,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("89.90"),
         colors: ["Branco", "Azul"],
         stock: 15,
+        categorySlug: "camisetas",
     },
     {
         name: "Moletom Zip Runtime",
@@ -75,6 +95,7 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("219.90"),
         colors: ["Cinza", "Preto"],
         stock: 10,
+        categorySlug: "moletons",
     },
     {
         name: "Calça Jogger Everyday",
@@ -83,11 +104,28 @@ const products: Prisma.ProductCreateManyInput[] = [
         price: new Prisma.Decimal("159.90"),
         colors: ["Preto", "Cinza"],
         stock: 14,
+        categorySlug: "roupas",
     },
 ];
 
 try {
+    const categoryIds = new Map<string, number>();
+    for (const category of categories) {
+        const savedCategory = await prisma.category.upsert({
+            where: { slug: category.slug },
+            update: { name: category.name, active: true },
+            create: category,
+        });
+        categoryIds.set(category.slug, savedCategory.id);
+    }
+
     for (const product of products) {
+        const { categorySlug, ...productData } = product;
+        const categoryId = categoryIds.get(categorySlug);
+        if (categoryId === undefined) {
+            throw new Error(`Categoria não encontrada no seed: ${categorySlug}`);
+        }
+
         const images = [
             `https://placehold.co/600x400?text=${product.slug}+1`,
             `https://placehold.co/600x400?text=${product.slug}+2`,
@@ -100,8 +138,8 @@ try {
 
         await prisma.product.upsert({
             where: { slug: product.slug },
-            update: { images, sizes },
-            create: { ...product, images, sizes },
+            update: { ...productData, categoryId, images, sizes },
+            create: { ...productData, categoryId, images, sizes },
         });
     }
 

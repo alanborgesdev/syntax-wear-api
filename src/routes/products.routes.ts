@@ -6,9 +6,10 @@ import {
     listProducts,
     updateExistingProduct,
 } from "../controllers/products.controller.js";
+import { authenticate } from "../middlewares/auth.middlewares.js";
 
 export default async function productRoutes(fastify: FastifyInstance) {
-    // fastify.addHook("onRequest", authenticate);
+    fastify.addHook("onRequest", authenticate);
     fastify.get(
         "/",
         {
