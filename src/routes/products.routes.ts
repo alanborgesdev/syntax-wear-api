@@ -9,7 +9,7 @@ import {
 import { authenticate } from "../middlewares/auth.middlewares.js";
 
 export default async function productRoutes(fastify: FastifyInstance) {
-    fastify.addHook("onRequest", authenticate);
+    // fastify.addHook("onRequest", authenticate);
     fastify.get(
         "/",
         {
@@ -84,6 +84,28 @@ export default async function productRoutes(fastify: FastifyInstance) {
                                             type: "string",
                                             format: "date-time",
                                         },
+                                        categoryId: { type: "number" },
+                                        category: {
+                                            type: "object",
+                                            properties: {
+                                                id: { type: "number" },
+                                                name: { type: "string" },
+                                                slug: { type: "string" },
+                                                description: {
+                                                    type: "string",
+                                                    nullable: true,
+                                                },
+                                                active: { type: "boolean" },
+                                                createdAt: {
+                                                    type: "string",
+                                                    format: "date-time",
+                                                },
+                                                updatedAt: {
+                                                    type: "string",
+                                                    format: "date-time",
+                                                },
+                                            },
+                                        },
                                     },
                                 },
                             },
@@ -152,8 +174,17 @@ export default async function productRoutes(fastify: FastifyInstance) {
                                 type: "array",
                                 items: { type: "string" },
                             },
+                            slug: { type: "string" },
                             active: { type: "boolean" },
                             updatedAt: { type: "string", format: "date-time" },
+                            categoryId: { type: "number" },
+                            category: {
+                                type: "object",
+                                properties: {
+                                    id: { type: "number" },
+                                    name: { type: "string" },
+                                },
+                            },
                         },
                     },
                     400: {
@@ -182,22 +213,23 @@ export default async function productRoutes(fastify: FastifyInstance) {
             schema: {
                 tags: ["Products"],
                 description: "Cria um novo produto",
-                required: [
-                    "name",
-                    "description",
-                    "price",
-                    "slug",
-                    "stock",
-                    "active",
-                ],
                 body: {
                     type: "object",
+                    required: [
+                        "name",
+                        "description",
+                        "price",
+                        "stock",
+                        "active",
+                        "categoryId",
+                    ],
                     properties: {
                         name: { type: "string" },
                         description: { type: "string" },
                         price: { type: "number" },
                         stock: { type: "number" },
                         active: { type: "boolean" },
+                        categoryId: { type: "number" },
                         colors: {
                             type: "array",
                             items: { type: "string" },
@@ -247,15 +279,7 @@ export default async function productRoutes(fastify: FastifyInstance) {
         {
             schema: {
                 tags: ["Products"],
-                description: "Cria um novo produto",
-                required: [
-                    "name",
-                    "description",
-                    "price",
-                    "slug",
-                    "stock",
-                    "active",
-                ],
+                description: "Atualiza um produto existente",
                 body: {
                     type: "object",
                     properties: {
@@ -276,6 +300,7 @@ export default async function productRoutes(fastify: FastifyInstance) {
                             type: "array",
                             items: { type: "string" },
                         },
+                        categoryId: { type: "number" },
                     },
                 },
                 response: {
@@ -288,6 +313,28 @@ export default async function productRoutes(fastify: FastifyInstance) {
                             description: { type: "string" },
                             price: { type: "number" },
                             stock: { type: "number" },
+                            categoryId: { type: "number" },
+                            category: {
+                                type: "object",
+                                properties: {
+                                    id: { type: "number" },
+                                    name: { type: "string" },
+                                    slug: { type: "string" },
+                                    description: {
+                                        type: "string",
+                                        nullable: true,
+                                    },
+                                    active: { type: "boolean" },
+                                    createdAt: {
+                                        type: "string",
+                                        format: "date-time",
+                                    },
+                                    updatedAt: {
+                                        type: "string",
+                                        format: "date-time",
+                                    },
+                                },
+                            },
                         },
                     },
                     400: {

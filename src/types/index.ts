@@ -8,6 +8,12 @@ export interface ProductFilters {
     sortOrder?: "asc" | "desc";
 }
 
+export interface CategoryFilters {
+    page?: number;
+    limit?: number;
+    search?: string;
+}
+
 export interface AuthRequest {
     email: string;
     password: string;
@@ -32,6 +38,7 @@ export interface CreateProduct {
     stock: number;
     active: boolean;
     images?: string[];
+    categoryId: number;
 }
 
 export interface UpdateProduct extends Partial<CreateProduct> {

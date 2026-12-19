@@ -51,6 +51,7 @@ export const createProductSchema = z.object({
     stock: z.number().int().nonnegative("Estoque deve ser positivo"),
     active: z.boolean(),
     images: z.array(z.string()).optional(),
+    categoryId: z.number().int().positive("Categoria inválida"),
 });
 
 export const updateProductSchema = z.object({
@@ -63,8 +64,27 @@ export const updateProductSchema = z.object({
     stock: z.number().int().nonnegative("Estoque deve ser positivo").optional(),
     active: z.boolean().optional(),
     images: z.array(z.string()).optional(),
+    categoryId: z.number().int().positive("Categoria inválida").optional(),
 });
 
 export const deleteProductSchema = z.object({
     id: z.number().int().min(1, "ID inválido"),
+});
+
+export const categoryFiltersSchema = z.object({
+    page: z.coerce
+        .number()
+        .int()
+        .min(1, "Página deve ser no mínimo 1")
+        .optional(),
+    limit: z.coerce
+        .number()
+        .int()
+        .min(1, "Limite deve ser no mínimo 1")
+        .optional(),
+    search: z.string().optional(),
+});
+
+export const categoryIdSchema = z.object({
+    id: z.coerce.number().int().min(1, "ID inválido"),
 });

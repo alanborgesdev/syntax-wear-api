@@ -84,4 +84,6 @@ export const deleteExistingProduct = async (
     const validate = deleteProductSchema.parse({ id });
 
     await deleteProduct(validate.id);
+
+    reply.status(204).send();
 };

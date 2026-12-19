@@ -65,6 +65,9 @@ export const getProducts = async (filter: ProductFilters) => {
                 orderBy: Object.keys(orderBy).length > 0 ? orderBy : undefined,
                 skip,
                 take,
+                include: {
+                    category: true,
+                },
             }),
             prisma.product.count({ where }),
         ]);
@@ -85,6 +88,9 @@ export const getProducts = async (filter: ProductFilters) => {
 export const getProductById = async (id: number) => {
     const product = await prisma.product.findUnique({
         where: { id },
+        include: {
+            category: true,
+        },
     });
     if (!product) {
         throw new Error(`Produto não encontrado.`);
@@ -101,8 +107,23 @@ export const createProduct = async (data: CreateProduct) => {
         throw new Error("Slug já existe. Escolha outro slug.");
     }
 
+    const category = await prisma.category.findUnique({
+        where: { id: data.categoryId },
+        select: { id: true },
+    });
+
+    if (!category) {
+        throw new Error("Categoria não encontrada.");
+    }
+
+    const { categoryId, ...productData } = data;
     const newProduct = await prisma.product.create({
-        data,
+        data: {
+            ...productData,
+            category: {
+                connect: { id: categoryId },
+            },
+        },
     });
     return newProduct;
 };
@@ -125,9 +146,30 @@ export const updateProduct = async (id: number, data: UpdateProduct) => {
             throw new Error("Slug já existe. Escolha outro slug.");
         }
     }
+
+    const { categoryId, ...productData } = data;
+    if (categoryId !== undefined) {
+        const category = await prisma.category.findUnique({
+            where: { id: categoryId },
+            select: { id: true },
+        });
+
+        if (!category) {
+            throw new Error("Categoria não encontrada.");
+        }
+    }
+
     const updatedProduct = await prisma.product.update({
         where: { id },
-        data,
+        data: {
+            ...productData,
+            ...(categoryId !== undefined
+                ? { category: { connect: { id: categoryId } } }
+                : {}),
+        },
+        include: {
+            category: true,
+        },
     });
     return updatedProduct;
 };
