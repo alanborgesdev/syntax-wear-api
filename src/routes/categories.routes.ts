@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import {
+    createNewCategory,
     getCategory,
     listCategories,
 } from "../controllers/categories.controller.js";
@@ -36,10 +37,19 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
                                         id: { type: "number" },
                                         name: { type: "string" },
                                         slug: { type: "string" },
-                                        description: { type: "string", nullable: true },
+                                        description: {
+                                            type: "string",
+                                            nullable: true,
+                                        },
                                         active: { type: "boolean" },
-                                        createdAt: { type: "string", format: "date-time" },
-                                        updatedAt: { type: "string", format: "date-time" },
+                                        createdAt: {
+                                            type: "string",
+                                            format: "date-time",
+                                        },
+                                        updatedAt: {
+                                            type: "string",
+                                            format: "date-time",
+                                        },
                                     },
                                 },
                             },
@@ -122,5 +132,51 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
             },
         },
         getCategory,
+    );
+
+    fastify.post(
+        "/",
+        {
+            schema: {
+                tags: ["Categories"],
+                description: "Cria uma nova categoria",
+                security: [{ bearerAuth: [] }],
+                body: {
+                    type: "object",
+                    required: ["name", "active"],
+                    properties: {
+                        name: { type: "string" },
+                        description: { type: "string" },
+                        active: { type: "boolean" },
+                    },
+                },
+                response: {
+                    201: {
+                        description: "Categoria criada com sucesso",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            errors: {},
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        createNewCategory,
     );
 }

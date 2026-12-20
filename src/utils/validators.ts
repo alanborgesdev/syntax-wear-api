@@ -85,6 +85,12 @@ export const categoryFiltersSchema = z.object({
     search: z.string().optional(),
 });
 
+export const createCategorySchema = z.object({
+    name: z.string().trim().min(1, "Nome é obrigatório"),
+    description: z.string().optional(),
+    active: z.boolean(),
+});
+
 export const categoryIdSchema = z.object({
     id: z.coerce.number().int().min(1, "ID inválido"),
 });
