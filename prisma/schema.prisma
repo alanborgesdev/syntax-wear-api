@@ -18,11 +18,20 @@ model User {
     birthDate DateTime?
     createdAt DateTime  @default(now())
     role      Role      @default(USER)
+    orders    Order[]
 }
 
 enum Role {
     USER
     ADMIN
+}
+
+enum OrderStatus {
+    PENDING
+    PAID
+    SHIPPED
+    DELIVERED
+    CANCELLED
 }
 
 model Product {
@@ -38,6 +47,7 @@ model Product {
     active      Boolean  @default(true)
     categoryId  Int
     category    Category @relation(fields: [categoryId], references: [id])
+    orderItems  OrderItem[]
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
 }
@@ -51,4 +61,29 @@ model Category {
     createdAt   DateTime  @default(now())
     updatedAt   DateTime  @updatedAt
     products    Product[]
+}
+
+model Order {
+    id              Int         @id @default(autoincrement())
+    userId          Int?
+    user            User?       @relation(fields: [userId], references: [id])
+    total           Decimal
+    status          OrderStatus @default(PENDING)
+    shippingAddress Json
+    paymentMethod   String
+    createdAt       DateTime    @default(now())
+    updatedAt       DateTime    @updatedAt
+    items           OrderItem[]
+}
+
+model OrderItem {
+    id        Int      @id @default(autoincrement())
+    orderId   Int
+    order     Order    @relation(fields: [orderId], references: [id])
+    productId Int
+    product   Product  @relation(fields: [productId], references: [id])
+    price     Decimal
+    quantity  Int
+    size      String?
+    createdAt DateTime @default(now())
 }

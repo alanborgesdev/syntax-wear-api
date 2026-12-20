@@ -50,15 +50,25 @@ npm run prisma:seed      # Popular banco com dados iniciais
 
 ### Autenticação JWT
 - Secret em `process.env.JWT_SECRET`
-- Middleware `authenticate` em `middlewares/auth.middleware.ts` usa `request.jwtVerify()`
+- Middleware `authenticate` em `middlewares/auth.middlewares.ts` usa `request.jwtVerify()`
 - Token gerado via `request.server.jwt.sign({ userId })`
 - Aplicar com `fastify.addHook("onRequest", authenticate)` nas rotas protegidas
 
 ### Prisma Schema Atual
-- **User**: Role enum (USER/ADMIN), cpf/phone opcionais, bcrypt password hash
-- **Product**: colors/sizes/images como Json, slug único, soft delete via `active`
-- **Order/OrderItem**: shippingAddress como Json, status default "pending", OrderItem tem size opcional
-- **Sem Category atual no schema** (mencionado no PRD mas não implementado ainda)
+- **User**: Role enum (USER/ADMIN), cpf/phone opcionais, bcrypt password hash, relação opcional com pedidos
+- **Product**: colors/sizes/images como Json, slug único, soft delete via `active`, `categoryId` obrigatório, relação com itens de pedido
+- **Category**: name, slug único, description opcional, soft delete via `active`, relação `products`
+- **Order**: user opcional, total Decimal, `shippingAddress` Json, `paymentMethod` e status `OrderStatus` (PENDING, PAID, SHIPPED, DELIVERED, CANCELLED; default PENDING)
+- **OrderItem**: relação com pedido e produto, preço Decimal, quantity, size opcional e data de criação
+
+### Categorias Implementadas
+- Rotas em `src/routes/categories.routes.ts`, controllers em `src/controllers/categories.controller.ts` e lógica em `src/services/categories.service.ts`
+- `GET /categories`: lista somente categorias ativas; aceita `page`, `limit` e busca por nome (`search`, case-insensitive)
+- `GET /categories/:id`: busca categoria pelo ID
+- `POST /categories`: recebe `name`, `active` e `description` opcional; gera o slug automaticamente e valida unicidade
+- `PUT /categories/:id`: atualiza `name`, `description` e/ou `active`; exige ao menos um campo e regenera o slug quando o nome muda
+- `DELETE /categories/:id`: soft delete; desativa a categoria e seus produtos em uma transação
+- As rotas declaram `bearerAuth` no OpenAPI, mas o `fastify.addHook("onRequest", authenticate)` em `categoryRoutes` está comentado; autenticação não é aplicada atualmente nessas rotas
 
 ## Integrações Planejadas
 
@@ -90,9 +100,8 @@ npm run prisma:seed      # Popular banco com dados iniciais
 **Decimal vs Number:** Prisma retorna `Decimal` para price/total - converter com `Number()` ou usar métodos do `decimal.js`
 
 ## Próximos Passos (Roadmap)
-1. Implementar model Category e relacionamento Product.categoryId
-2. Admin CRUD para categorias e usuários
-3. POST /orders com validação de stock (transacional)
-4. Upload de imagens para Supabase Storage
-5. Endpoint POST /shipping/calc (viaCEP integration)
-6. Testes com Vitest
+1. Aplicar autenticação/autorização adequada às rotas de categorias e implementar CRUD administrativo de usuários
+2. POST /orders com validação de stock (transacional)
+3. Upload de imagens para Supabase Storage
+4. Endpoint POST /shipping/calc (viaCEP integration)
+5. Testes com Vitest

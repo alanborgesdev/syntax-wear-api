@@ -108,6 +108,75 @@ const products: SeedProduct[] = [
     },
 ];
 
+type SeedOrder = {
+    status: "PENDING" | "PAID" | "SHIPPED";
+    paymentMethod: string;
+    shippingAddress: Prisma.InputJsonObject;
+    items: {
+        productSlug: string;
+        quantity: number;
+        size?: string;
+    }[];
+};
+
+const orders: SeedOrder[] = [
+    {
+        status: "PENDING",
+        paymentMethod: "PIX",
+        shippingAddress: {
+            recipientName: "Cliente de exemplo",
+            street: "Rua das Flores",
+            number: "100",
+            neighborhood: "Centro",
+            city: "Sao Paulo",
+            state: "SP",
+            zipCode: "01000-000",
+        },
+        items: [
+            {
+                productSlug: "camiseta-syntax-essential",
+                quantity: 2,
+                size: "M",
+            },
+            { productSlug: "bone-syntax-minimal", quantity: 1 },
+        ],
+    },
+    {
+        status: "PAID",
+        paymentMethod: "CREDIT_CARD",
+        shippingAddress: {
+            recipientName: "Cliente de exemplo",
+            street: "Avenida Central",
+            number: "250",
+            neighborhood: "Jardins",
+            city: "Rio de Janeiro",
+            state: "RJ",
+            zipCode: "20000-000",
+        },
+        items: [
+            { productSlug: "moletom-syntax-code", quantity: 1, size: "L" },
+            { productSlug: "camiseta-pixel-art", quantity: 1, size: "S" },
+        ],
+    },
+    {
+        status: "SHIPPED",
+        paymentMethod: "PIX",
+        shippingAddress: {
+            recipientName: "Cliente de exemplo",
+            street: "Rua do Comercio",
+            number: "45",
+            neighborhood: "Vila Nova",
+            city: "Curitiba",
+            state: "PR",
+            zipCode: "80000-000",
+        },
+        items: [
+            { productSlug: "calca-cargo-utility", quantity: 1, size: "40" },
+            { productSlug: "bermuda-tech-comfort", quantity: 1 },
+        ],
+    },
+];
+
 try {
     const categoryIds = new Map<string, number>();
     for (const category of categories) {
@@ -144,6 +213,64 @@ try {
     }
 
     console.log(`${products.length} produtos criados ou atualizados.`);
+
+    const existingOrders = await prisma.order.count();
+    if (existingOrders === 0) {
+        const productSlugs = [
+            ...new Set(
+                orders.flatMap((order) =>
+                    order.items.map((item) => item.productSlug),
+                ),
+            ),
+        ];
+        const seededProducts = await prisma.product.findMany({
+            where: { slug: { in: productSlugs } },
+            select: { id: true, slug: true, price: true },
+        });
+        const productsBySlug = new Map(
+            seededProducts.map((product) => [product.slug, product]),
+        );
+
+        await prisma.$transaction(async (transaction) => {
+            for (const order of orders) {
+                const items = order.items.map((item) => {
+                    const product = productsBySlug.get(item.productSlug);
+                    if (!product) {
+                        throw new Error(
+                            `Produto não encontrado no seed: ${item.productSlug}`,
+                        );
+                    }
+
+                    return {
+                        product: { connect: { id: product.id } },
+                        price: product.price,
+                        quantity: item.quantity,
+                        ...(item.size ? { size: item.size } : {}),
+                    };
+                });
+                const total = items.reduce(
+                    (sum, item) => sum.plus(item.price.mul(item.quantity)),
+                    new Prisma.Decimal(0),
+                );
+
+                await transaction.order.create({
+                    data: {
+                        status: order.status,
+                        paymentMethod: order.paymentMethod,
+                        shippingAddress: order.shippingAddress,
+                        total,
+                        items: { create: items },
+                    },
+                });
+            }
+        });
+
+        console.log(`${orders.length} pedidos e seus itens foram criados.`);
+    } else {
+        console.log(
+            "Pedidos existentes; seed de pedidos ignorado para evitar duplicidades.",
+        );
+    }
 } finally {
     await prisma.$disconnect();
 }
