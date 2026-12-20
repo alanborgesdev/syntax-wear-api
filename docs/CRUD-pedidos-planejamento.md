@@ -45,6 +45,7 @@ Implementação completa de CRUD de pedidos (Orders e OrderItems) seguindo a arq
      status          OrderStatus @default(PENDING)
      shippingAddress Json
      paymentMethod   String
+     active          Boolean     @default(true)
      createdAt       DateTime    @default(now())
      updatedAt       DateTime    @updatedAt
      items           OrderItem[]
@@ -76,7 +77,8 @@ Implementação completa de CRUD de pedidos (Orders e OrderItems) seguindo a arq
    ```bash
    npm run prisma:migrate
    ```
-   - Nome sugerido: "add_order_and_order_item_models"
+   - Migration de pedidos: "add_order_and_order_item_models"
+   - Campo de soft delete: adicionar `active Boolean @default(true)` ao model Order
 
 ---
 
@@ -166,6 +168,12 @@ Implementação completa de CRUD de pedidos (Orders e OrderItems) seguindo a arq
    - NÃO permitir alterar items após criação
    - Retornar pedido atualizado com includes
 
+5. **`deleteOrder(id: number)`**
+   - Alterar somente o status do pedido para `CANCELLED`
+   - Manter o pedido e seus itens
+   - Não restaurar o estoque
+   - Tratar pedidos inexistentes como não encontrados
+
 ---
 
 ## Etapa 3: Controller - Validação e Resposta HTTP
@@ -198,6 +206,11 @@ Implementação completa de CRUD de pedidos (Orders e OrderItems) seguindo a arq
    - Parse body com `updateOrderSchema`
    - Chamar `updateOrder(id, data)`
    - Status 200
+
+5. **`deleteExistingOrder`** - DELETE /:id
+   - Validar o ID do pedido
+   - Chamar `deleteOrder(id)`
+   - Status 200 com `{ message: "Pedido cancelado com sucesso" }`; 404 se não encontrado
 
 ### Zod schemas em `validators.ts`:
 
@@ -323,6 +336,11 @@ Todas as rotas protegidas com `fastify.addHook("onRequest", authenticate)`
    - Body: status?, shippingAddress?
    - Response 200: pedido atualizado
 
+5. **DELETE /:id** - Cancelar pedido
+   - Alterar o status para `CANCELLED`; preservar pedido e itens
+   - Não restaurar estoque
+   - Response 200: `{ message: "Pedido cancelado com sucesso" }`
+
 ### Schemas OpenAPI:
 - Todas com `security: [{ bearerAuth: [] }]`
 - Tags: `["Orders"]`
@@ -377,12 +395,15 @@ fastify.register(orderRoutes, { prefix: "/orders" });
 - Ordenação: createdAt desc (mais recentes primeiro)
 - Filtros por status, userId, range de datas
 
+### Cancelamento via DELETE
+- `DELETE /orders/:id` define o status do pedido como `CANCELLED`
+- O pedido e seus itens permanecem no banco e o estoque não é restaurado
+
 ### NÃO Implementado (Fora do Escopo)
 - ❌ Reversão de estoque ao cancelar pedido
 - ❌ Webhook de confirmação de pagamento
 - ❌ Cálculo de frete (integração viaCEP)
 - ❌ Aplicação de cupons de desconto
-- ❌ Exclusão de pedidos (apenas update de status)
 
 ---
 

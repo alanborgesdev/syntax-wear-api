@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import {
     createNewOrder,
+    deleteExistingOrder,
     getOrder,
     listOrders,
     updateExistingOrder,
@@ -33,6 +34,7 @@ const orderResponseSchema = {
         paymentMethod: { type: "string" },
         createdAt: { type: "string", format: "date-time" },
         updatedAt: { type: "string", format: "date-time" },
+        active: { type: "boolean" },
         items: {
             type: "array",
             items: {
@@ -365,5 +367,50 @@ export default async function orderRoutes(fastify: FastifyInstance) {
             },
         },
         getOrder,
+    );
+
+    fastify.delete(
+        "/:id",
+        {
+            schema: {
+                tags: ["Orders"],
+                description:
+                    "Cancelar pedido (altera status para CANCELLED sem reversão de estoque)",
+                security: [{ bearerAuth: [] }],
+                params: {
+                    type: "object",
+                    properties: { id: { type: "number" } },
+                    required: ["id"],
+                },
+                response: {
+                    200: {
+                        description: "Pedido cancelado com sucesso",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    401: {
+                        description: "Não autorizado",
+                        type: "object",
+                        properties: { message: { type: "string" } },
+                    },
+                    404: {
+                        description: "Pedido não encontrado",
+                        type: "object",
+                        properties: { message: { type: "string" } },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        deleteExistingOrder,
     );
 }

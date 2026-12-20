@@ -6,6 +6,7 @@ import type {
 } from "../types/index.js";
 import {
     createOrder,
+    deleteOrder,
     getOrderById,
     getOrders,
     updateOrder,
@@ -72,6 +73,29 @@ export const updateExistingOrder = async (
     try {
         const order = await updateOrder(id, data);
         return reply.status(200).send(order);
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            error.message === "Pedido não encontrado"
+        ) {
+            return reply.status(404).send({ message: error.message });
+        }
+
+        throw error;
+    }
+};
+
+export const deleteExistingOrder = async (
+    request: FastifyRequest<{ Params: { id: string } }>,
+    reply: FastifyReply,
+) => {
+    const { id } = orderIdSchema.parse(request.params);
+
+    try {
+        await deleteOrder(id);
+        return reply
+            .status(200)
+            .send({ message: "Pedido cancelado com sucesso" });
     } catch (error) {
         if (
             error instanceof Error &&

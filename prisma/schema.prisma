@@ -71,6 +71,7 @@ model Order {
     status          OrderStatus @default(PENDING)
     shippingAddress Json
     paymentMethod   String
+    active          Boolean     @default(true)
     createdAt       DateTime    @default(now())
     updatedAt       DateTime    @updatedAt
     items           OrderItem[]

@@ -58,7 +58,7 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - **User**: Role enum (USER/ADMIN), cpf/phone opcionais, bcrypt password hash, relação opcional com pedidos
 - **Product**: colors/sizes/images como Json, slug único, soft delete via `active`, `categoryId` obrigatório, relação com itens de pedido
 - **Category**: name, slug único, description opcional, soft delete via `active`, relação `products`
-- **Order**: user opcional, total Decimal, `shippingAddress` Json, `paymentMethod` e status `OrderStatus` (PENDING, PAID, SHIPPED, DELIVERED, CANCELLED; default PENDING)
+- **Order**: user opcional, total Decimal, `shippingAddress` Json, `paymentMethod`, status `OrderStatus` (PENDING, PAID, SHIPPED, DELIVERED, CANCELLED; default PENDING) e `active` (default true; o DELETE cancela via status e não altera este campo)
 - **OrderItem**: relação com pedido e produto, preço Decimal, quantity, size opcional e data de criação
 
 ### Categorias Implementadas
@@ -77,7 +77,9 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - As duas rotas exigem JWT. No momento, qualquer usuário autenticado pode consultar qualquer pedido; o filtro `userId` não restringe a autorização
 - `POST /orders` valida os itens, produto ativo, estoque e tamanhos; calcula o total pelo preço atual e cria pedido/itens com baixa de estoque em transação
 - `PUT /orders/:id` permite atualizar `status` e/ou `shippingAddress`; os itens não podem ser alterados
+- `DELETE /orders/:id` altera somente o status para `CANCELLED`; mantém pedido e itens, sem restaurar estoque, e retorna 200 com mensagem de sucesso
 - Qualquer usuário autenticado pode atualizar qualquer pedido, conforme a política atual
+- Qualquer usuário autenticado também pode cancelar qualquer pedido, conforme a política atual
 
 ## Integrações Planejadas
 

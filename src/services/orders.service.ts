@@ -27,7 +27,7 @@ export const getOrders = async (filters: OrderFilters) => {
     const limit = filters.limit ?? 10;
     const skip = (page - 1) * limit;
 
-    const where: Prisma.OrderWhereInput = {};
+    const where: Prisma.OrderWhereInput = { active: true };
 
     if (filters.status) {
         where.status = filters.status;
@@ -68,8 +68,8 @@ export const getOrders = async (filters: OrderFilters) => {
 };
 
 export const getOrderById = async (id: number) => {
-    const order = await prisma.order.findUnique({
-        where: { id },
+    const order = await prisma.order.findFirst({
+        where: { id, active: true },
         include: orderIncludes,
     });
 
@@ -228,18 +228,34 @@ export const createOrder = async (data: CreateOrder) => {
 };
 
 export const updateOrder = async (id: number, data: UpdateOrder) => {
-    const existingOrder = await prisma.order.findUnique({
-        where: { id },
-        select: { id: true },
+    const updated = await prisma.order.updateMany({
+        where: { id, active: true },
+        data,
     });
 
-    if (!existingOrder) {
+    if (updated.count === 0) {
         throw new Error("Pedido não encontrado");
     }
 
-    return prisma.order.update({
-        where: { id },
-        data,
+    const order = await prisma.order.findFirst({
+        where: { id, active: true },
         include: orderIncludes,
     });
+
+    if (!order) {
+        throw new Error("Pedido não encontrado");
+    }
+
+    return order;
+};
+
+export const deleteOrder = async (id: number) => {
+    const updated = await prisma.order.updateMany({
+        where: { id },
+        data: { status: "CANCELLED" },
+    });
+
+    if (updated.count === 0) {
+        throw new Error("Pedido não encontrado");
+    }
 };
