@@ -32,7 +32,7 @@ body.slug = slugify(body.name, { lower: true, strict: true, locale: "pt" });
 
 **Soft deletes:** Use `active: false` em vez de deletar registros (ver `products.service.ts:deleteProduct`)
 
-**Erros em serviços:** Lance `throw new Error("Mensagem em português")` - error handler global captura
+**Erros em serviços:** Lance mensagens em português. O error handler global responde 400 para `ZodError`/validação Fastify, mas erros genéricos de serviço viram 500; controllers devem tratar explicitamente erros conhecidos que exigem outro status.
 
 **Paginação padrão:** `page=1, limit=10` (ver `products.service.ts:getProducts`)
 
@@ -58,7 +58,7 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - **User**: Role enum (USER/ADMIN), cpf/phone opcionais, bcrypt password hash, relação opcional com pedidos
 - **Product**: colors/sizes/images como Json, slug único, soft delete via `active`, `categoryId` obrigatório, relação com itens de pedido
 - **Category**: name, slug único, description opcional, soft delete via `active`, relação `products`
-- **Order**: user opcional, total Decimal, `shippingAddress` Json, `paymentMethod`, status `OrderStatus` (PENDING, PAID, SHIPPED, DELIVERED, CANCELLED; default PENDING) e `active` (default true; o DELETE cancela via status e não altera este campo)
+- **Order**: user opcional, total Decimal, `shippingAddress` Json, `paymentMethod`, status `OrderStatus` (PENDING, PAID, SHIPPED, DELIVERED, CANCELLED; default PENDING) e `active` (default true)
 - **OrderItem**: relação com pedido e produto, preço Decimal, quantity, size opcional e data de criação
 
 ### Categorias Implementadas
@@ -74,12 +74,12 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - `GET /orders` lista pedidos com paginação (`page`, `limit`), status, `userId` e intervalo de datas (`startDate`, `endDate`); ordena do mais recente para o mais antigo
 - Cada pedido listado inclui itens com produto e dados básicos do usuário, sem expor o hash da senha
 - `GET /orders/:id` inclui itens, produto, categoria e dados básicos do usuário; retorna 404 quando o pedido não existe
-- As duas rotas exigem JWT. No momento, qualquer usuário autenticado pode consultar qualquer pedido; o filtro `userId` não restringe a autorização
-- `POST /orders` valida os itens, produto ativo, estoque e tamanhos; calcula o total pelo preço atual e cria pedido/itens com baixa de estoque em transação
+- `POST /orders` aceita `userId` opcional, valida produto/estoque/tamanho, calcula o total e cria pedido/itens com baixa de estoque em transação
 - `PUT /orders/:id` permite atualizar `status` e/ou `shippingAddress`; os itens não podem ser alterados
-- `DELETE /orders/:id` altera somente o status para `CANCELLED`; mantém pedido e itens, sem restaurar estoque, e retorna 200 com mensagem de sucesso
-- Qualquer usuário autenticado pode atualizar qualquer pedido, conforme a política atual
-- Qualquer usuário autenticado também pode cancelar qualquer pedido, conforme a política atual
+- `DELETE /orders/:id` altera somente `status` para `CANCELLED`; mantém pedido/itens, não restaura estoque e retorna 200 com mensagem
+- `Order.active` continua no schema e os GETs/PUT filtram `active: true`, mas DELETE não altera esse campo; registros que já estejam inativos permanecem ocultos
+- As rotas declaram `bearerAuth` no OpenAPI, mas o `fastify.addHook("onRequest", authenticate)` em `orderRoutes` está comentado; atualmente GET, POST, PUT e DELETE não exigem JWT
+- Como não há filtro de autorização por usuário/role, qualquer pessoa que consiga chamar as rotas pode consultar/alterar/cancelar qualquer pedido enquanto o hook permanecer desativado
 
 ## Integrações Planejadas
 
@@ -89,11 +89,12 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - **Newsletter:** Criar model Subscription (email único)
 
 ### Pagamentos
-- Criar Order com `status: "pending"`, integrar gateway (Stripe/Pagar.me), webhook atualiza para "paid"
+- Criar Order com `status: "PENDING"`, integrar gateway (Stripe/Pagar.me), webhook atualiza para "PAID"
 
 ## Testes (Planejado - Vitest)
 - **Unit:** Validação CPF, cálculo de totais, filtros/paginação
 - **Integration:** Auth endpoints, GET/POST products, POST orders (mock gateway)
+- Ainda não há dependência/script de testes nem arquivos de teste no projeto; adicionar e executar testes de pedidos continua pendente
 
 ## OpenAPI/Swagger
 - Docs em `http://localhost:3000/api-docs` (Scalar UI)
@@ -111,8 +112,9 @@ npm run prisma:seed      # Popular banco com dados iniciais
 **Decimal vs Number:** Prisma retorna `Decimal` para price/total - converter com `Number()` ou usar métodos do `decimal.js`
 
 ## Próximos Passos (Roadmap)
-1. Aplicar autenticação/autorização adequada às rotas de categorias e implementar CRUD administrativo de usuários
-2. Aplicar autorização por papel/dono nas operações de pedidos
-3. Upload de imagens para Supabase Storage
-4. Endpoint POST /shipping/calc (viaCEP integration)
-5. Testes com Vitest
+1. Reativar autenticação efetiva nas rotas de pedidos (hook atualmente comentado) e definir autorização por papel/dono
+2. Alinhar o uso do campo `Order.active` com o cancelamento por status
+3. Implementar autenticação/autorização adequada às rotas de categorias e CRUD administrativo de usuários
+4. Upload de imagens para Supabase Storage
+5. Endpoint POST /shipping/calc (viaCEP integration)
+6. Testes com Vitest
