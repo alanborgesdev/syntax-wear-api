@@ -75,7 +75,9 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - Cada pedido listado inclui itens com produto e dados básicos do usuário, sem expor o hash da senha
 - `GET /orders/:id` inclui itens, produto, categoria e dados básicos do usuário; retorna 404 quando o pedido não existe
 - As duas rotas exigem JWT. No momento, qualquer usuário autenticado pode consultar qualquer pedido; o filtro `userId` não restringe a autorização
-- POST e PUT de pedidos ainda não foram implementados
+- `POST /orders` valida os itens, produto ativo, estoque e tamanhos; calcula o total pelo preço atual e cria pedido/itens com baixa de estoque em transação
+- `PUT /orders/:id` permite atualizar `status` e/ou `shippingAddress`; os itens não podem ser alterados
+- Qualquer usuário autenticado pode atualizar qualquer pedido, conforme a política atual
 
 ## Integrações Planejadas
 
@@ -108,7 +110,7 @@ npm run prisma:seed      # Popular banco com dados iniciais
 
 ## Próximos Passos (Roadmap)
 1. Aplicar autenticação/autorização adequada às rotas de categorias e implementar CRUD administrativo de usuários
-2. POST /orders com validação de stock (transacional)
+2. Aplicar autorização por papel/dono nas operações de pedidos
 3. Upload de imagens para Supabase Storage
 4. Endpoint POST /shipping/calc (viaCEP integration)
 5. Testes com Vitest
