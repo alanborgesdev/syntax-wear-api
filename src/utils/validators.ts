@@ -91,6 +91,16 @@ export const createCategorySchema = z.object({
     active: z.boolean(),
 });
 
+export const updateCategorySchema = z
+    .object({
+        name: z.string().trim().min(1, "Nome é obrigatório").optional(),
+        description: z.string().optional(),
+        active: z.boolean().optional(),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+        message: "Informe ao menos um campo para atualizar",
+    });
+
 export const categoryIdSchema = z.object({
     id: z.coerce.number().int().min(1, "ID inválido"),
 });

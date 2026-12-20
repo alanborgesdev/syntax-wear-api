@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import {
     createNewCategory,
+    deleteExistingCategory,
     getCategory,
     listCategories,
+    updateExistingCategory,
 } from "../controllers/categories.controller.js";
 import { authenticate } from "../middlewares/auth.middlewares.js";
 
@@ -178,5 +180,118 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
             },
         },
         createNewCategory,
+    );
+
+    fastify.put(
+        "/:id",
+        {
+            schema: {
+                tags: ["Categories"],
+                description: "Atualiza uma categoria existente",
+                security: [{ bearerAuth: [] }],
+                params: {
+                    type: "object",
+                    properties: {
+                        id: { type: "number" },
+                    },
+                    required: ["id"],
+                },
+                body: {
+                    type: "object",
+                    properties: {
+                        name: { type: "string" },
+                        description: { type: "string" },
+                        active: { type: "boolean" },
+                    },
+                },
+                response: {
+                    200: {
+                        description: "Categoria atualizada com sucesso",
+                        type: "object",
+                        properties: {
+                            id: { type: "number" },
+                            name: { type: "string" },
+                            slug: { type: "string" },
+                            description: { type: "string", nullable: true },
+                            active: { type: "boolean" },
+                            createdAt: { type: "string", format: "date-time" },
+                            updatedAt: { type: "string", format: "date-time" },
+                        },
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            errors: {},
+                        },
+                    },
+                    404: {
+                        description: "Categoria não encontrada",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        updateExistingCategory,
+    );
+
+    fastify.delete(
+        "/:id",
+        {
+            schema: {
+                tags: ["Categories"],
+                description:
+                    "Desativa uma categoria e os produtos vinculados (soft delete)",
+                security: [{ bearerAuth: [] }],
+                params: {
+                    type: "object",
+                    properties: {
+                        id: { type: "number" },
+                    },
+                    required: ["id"],
+                },
+                response: {
+                    204: {
+                        description: "Categoria desativada com sucesso",
+                    },
+                    400: {
+                        description: "Requisição inválida",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            errors: {},
+                        },
+                    },
+                    404: {
+                        description: "Categoria não encontrada",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                        },
+                    },
+                    500: {
+                        description: "Erro interno do servidor",
+                        type: "object",
+                        properties: {
+                            message: { type: "string" },
+                            debug: { type: "string" },
+                        },
+                    },
+                },
+            },
+        },
+        deleteExistingCategory,
     );
 }
