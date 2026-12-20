@@ -70,6 +70,13 @@ npm run prisma:seed      # Popular banco com dados iniciais
 - `DELETE /categories/:id`: soft delete; desativa a categoria e seus produtos em uma transação
 - As rotas declaram `bearerAuth` no OpenAPI, mas o `fastify.addHook("onRequest", authenticate)` em `categoryRoutes` está comentado; autenticação não é aplicada atualmente nessas rotas
 
+### Pedidos Implementados (Parcial)
+- `GET /orders` lista pedidos com paginação (`page`, `limit`), status, `userId` e intervalo de datas (`startDate`, `endDate`); ordena do mais recente para o mais antigo
+- Cada pedido listado inclui itens com produto e dados básicos do usuário, sem expor o hash da senha
+- `GET /orders/:id` inclui itens, produto, categoria e dados básicos do usuário; retorna 404 quando o pedido não existe
+- As duas rotas exigem JWT. No momento, qualquer usuário autenticado pode consultar qualquer pedido; o filtro `userId` não restringe a autorização
+- POST e PUT de pedidos ainda não foram implementados
+
 ## Integrações Planejadas
 
 ### Supabase (docs/PRD-backend.md)

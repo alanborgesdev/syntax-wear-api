@@ -104,3 +104,41 @@ export const updateCategorySchema = z
 export const categoryIdSchema = z.object({
     id: z.coerce.number().int().min(1, "ID inválido"),
 });
+
+export const orderFiltersSchema = z
+    .object({
+        page: z.coerce
+            .number()
+            .int()
+            .min(1, "Página deve ser no mínimo 1")
+            .optional(),
+        limit: z.coerce
+            .number()
+            .int()
+            .min(1, "Limite deve ser no mínimo 1")
+            .optional(),
+        status: z
+            .enum(["PENDING", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"])
+            .optional(),
+        userId: z.coerce
+            .number()
+            .int()
+            .positive("ID do usuário inválido")
+            .optional(),
+        startDate: z.iso.datetime({ offset: true }).optional(),
+        endDate: z.iso.datetime({ offset: true }).optional(),
+    })
+    .refine(
+        ({ startDate, endDate }) =>
+            !startDate ||
+            !endDate ||
+            new Date(startDate).getTime() <= new Date(endDate).getTime(),
+        {
+            path: ["endDate"],
+            message: "A data final deve ser posterior ou igual à data inicial",
+        },
+    );
+
+export const orderIdSchema = z.object({
+    id: z.coerce.number().int().min(1, "ID inválido"),
+});

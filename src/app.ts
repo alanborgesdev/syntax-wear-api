@@ -11,6 +11,7 @@ import scalar from "@scalar/fastify-api-reference";
 import jwt from "@fastify/jwt";
 import authRoutes from "./routes/auth.routes.js";
 import categoryRoutes from "./routes/categories.routes.js";
+import orderRoutes from "./routes/orders.routes.js";
 import { errorHandler } from "./middlewares/error.midddleware.js";
 
 const PORT = parseInt(process.env.PORT ?? "3000");
@@ -46,7 +47,12 @@ fastify.register(swagger, {
                 description: "Servidor de desenvolvimento",
             },
         ],
-        tags: [{ name: "Products" }, { name: "Categories" }, { name: "Auth" }],
+        tags: [
+            { name: "Products" },
+            { name: "Categories" },
+            { name: "Orders" },
+            { name: "Auth" },
+        ],
         components: {
             securitySchemes: {
                 bearerAuth: {
@@ -70,6 +76,8 @@ fastify.register(scalar, {
 fastify.register(productRoutes, { prefix: "/products" });
 
 fastify.register(categoryRoutes, { prefix: "/categories" });
+
+fastify.register(orderRoutes, { prefix: "/orders" });
 
 fastify.register(authRoutes, { prefix: "/auth" });
 
