@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { CreateCategory, UpdateCategory } from "../types/index.js";
 import {
     createNewCategory,
     deleteExistingCategory,
@@ -7,9 +8,9 @@ import {
     updateExistingCategory,
 } from "../controllers/categories.controller.js";
 import { authenticate } from "../middlewares/auth.middlewares.js";
+import { requireAdmin } from "../middlewares/admin.middleware.js";
 
 export default async function categoryRoutes(fastify: FastifyInstance) {
-    // fastify.addHook("onRequest", authenticate);
 
     fastify.get(
         "/",
@@ -136,9 +137,10 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
         getCategory,
     );
 
-    fastify.post(
+    fastify.post<{ Body: Omit<CreateCategory, "slug"> }>(
         "/",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Categories"],
                 description: "Cria uma nova categoria",
@@ -182,9 +184,10 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
         createNewCategory,
     );
 
-    fastify.put(
+    fastify.put<{ Params: { id: string }; Body: Omit<UpdateCategory, "slug"> }>(
         "/:id",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Categories"],
                 description: "Atualiza uma categoria existente",
@@ -247,9 +250,10 @@ export default async function categoryRoutes(fastify: FastifyInstance) {
         updateExistingCategory,
     );
 
-    fastify.delete(
+    fastify.delete<{ Params: { id: string } }>(
         "/:id",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Categories"],
                 description:

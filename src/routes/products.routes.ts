@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import type { CreateProduct } from "../types/index.js";
 import {
     createNewProduct,
     deleteExistingProduct,
@@ -7,9 +8,9 @@ import {
     updateExistingProduct,
 } from "../controllers/products.controller.js";
 import { authenticate } from "../middlewares/auth.middlewares.js";
+import { requireAdmin } from "../middlewares/admin.middleware.js";
 
 export default async function productRoutes(fastify: FastifyInstance) {
-    // fastify.addHook("onRequest", authenticate);
     fastify.get(
         "/",
         {
@@ -207,9 +208,10 @@ export default async function productRoutes(fastify: FastifyInstance) {
         getProduct,
     );
 
-    fastify.post(
+    fastify.post<{ Body: CreateProduct }>(
         "/",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Products"],
                 description: "Cria um novo produto",
@@ -274,9 +276,10 @@ export default async function productRoutes(fastify: FastifyInstance) {
         createNewProduct,
     );
 
-    fastify.put(
+    fastify.put<{ Params: { id: string }; Body: Partial<CreateProduct> }>(
         "/:id",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Products"],
                 description: "Atualiza um produto existente",
@@ -359,9 +362,10 @@ export default async function productRoutes(fastify: FastifyInstance) {
         updateExistingProduct,
     );
 
-    fastify.delete(
+    fastify.delete<{ Params: { id: number } }>(
         "/:id",
         {
+            preHandler: [authenticate, requireAdmin],
             schema: {
                 tags: ["Products"],
                 description: "Deleta um produto pelo ID",

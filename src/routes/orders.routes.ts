@@ -69,7 +69,7 @@ const orderResponseSchema = {
 };
 
 export default async function orderRoutes(fastify: FastifyInstance) {
-    // fastify.addHook("onRequest", authenticate);
+    fastify.addHook("onRequest", authenticate);
 
     fastify.get(
         "/",

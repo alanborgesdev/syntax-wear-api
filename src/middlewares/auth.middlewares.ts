@@ -1,5 +1,4 @@
-import { FastifyRequest, FastifyReply } from "fastify";
-import { request } from "node:http";
+import type { FastifyReply, FastifyRequest } from "fastify";
 
 export const authenticate = async (
     request: FastifyRequest,
@@ -7,7 +6,9 @@ export const authenticate = async (
 ): Promise<void> => {
     try {
         await request.jwtVerify();
-    } catch (err) {
-        reply.status(401).send({ message: "Token inválido ou expirado" });
+    } catch {
+        reply.status(401).send({
+            message: "Token inválido ou expirado",
+        });
     }
 };
