@@ -1,19 +1,39 @@
 import z, { size, slugify, string } from "zod";
+import { prisma } from "./prisma.js";
 
 export const loginSchema = z.object({
     email: z.email("Email inválido"),
     password: z.string().min(6, "A senha deve ter no mínimo 6 caracteres"),
 });
 
-export const registerSchema = z.object({
-    firstName: z.string().min(1, "Nome é obrigatório"),
-    lastName: z.string().min(1, "Sobrenome é obrigatório"),
-    email: z.email("Email inválido"),
-    password: z.string().min(6, "A senha deve ter no mínimo 6 caracteres"),
-    cpf: z.string().optional(),
-    dateOfBirth: z.string().optional(),
-    phone: z.string().optional(),
-});
+export const registerSchema = z
+    .object({
+        firstName: z.string().min(1, "Nome é obrigatório"),
+        lastName: z.string().min(1, "Sobrenome é obrigatório"),
+        email: z.email("Email inválido"),
+        password: z.string().min(6, "A senha deve ter no mínimo 6 caracteres"),
+        cpf: z.string().optional(),
+        dateOfBirth: z.string().optional(),
+        phone: z.string().optional(),
+    })
+    .superRefine(async ({ cpf }, context) => {
+        if (!cpf) {
+            return;
+        }
+
+        const existingUser = await prisma.user.findUnique({
+            where: { cpf },
+            select: { id: true },
+        });
+
+        if (existingUser) {
+            context.addIssue({
+                code: "custom",
+                path: ["cpf"],
+                message: "CPF já cadastrado",
+            });
+        }
+    });
 
 export const productFiltersSchema = z.object({
     page: z.coerce

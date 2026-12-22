@@ -4,11 +4,11 @@
 **Data de análise original:** 02 de dezembro de 2025  
 **Última auditoria do estado real do código:** 22 de dezembro de 2026  
 **Total de issues identificados:** 30  
-**Issues totalmente resolvidos entre os itens do plano:** 1 ✅  
+**Issues totalmente resolvidos entre os itens do plano:** 2 ✅  
 **Issues parcialmente resolvidos:** 5 ⚠️  
-**Issues pendentes:** 18 ❌  
+**Issues pendentes:** 17 ❌  
 **Severidade Crítica pendente:** 2 🔴  
-**Severidade Alta pendente:** 6 🟠  
+**Severidade Alta pendente:** 5 🟠  
 **Severidade Média pendente:** 14 🟡  
 **Severidade Baixa pendente:** 1 🟢
 
@@ -22,7 +22,7 @@ Esta seção registra o estado confirmado no código atual. Atenção: descriç�
 |---|---|---|
 | 1.1 Credenciais expostas | ⚠️ PARCIAL | `.env.example` usa placeholders e `.env` está no `.gitignore`, mas rotações de `DATABASE_URL`/`JWT_SECRET` e limpeza do histórico Git não podem ser confirmadas apenas pelo código |
 | 1.2 Autenticação comentada | ✅ CORRIGIDO | Todos os pedidos exigem autenticação; criação, atualização e exclusão de produtos/categorias exigem autenticação e papel `ADMIN` |
-| 1.3 Hash da senha na resposta | ❌ PENDENTE | `registerUser` e `loginUser` retornam o usuário completo; os controllers enviam `user` diretamente |
+| 1.3 Hash da senha na resposta | ✅ CORRIGIDO | `registerUser` usa Prisma `select` sem `password`; `loginUser` remove o hash antes de retornar |
 | 1.4 Autorização em pedidos | ❌ PENDENTE | Serviços de pedidos não recebem nem validam o usuário autenticado; `createOrder` aceita `userId` arbitrário |
 | 1.5 N+1 em pedidos | ⚠️ PARCIAL | Prisma realiza `include` relacionado em uma única query principal; a listagem ainda carrega itens/produtos, sem categoria |
 | 2.1 Rate limiting | ❌ PENDENTE | Nenhum plugin `@fastify/rate-limit` ou configuração equivalente |
@@ -83,11 +83,11 @@ fastify.addHook("onRequest", authenticate); // ✅ ATIVO EM PEDIDOS
 
 ---
 
-### 1.3 **SENHAS RETORNADAS NA RESPOSTA** ❌ **PENDENTE — ALTO**
+### 1.3 **SENHAS RETORNADAS NA RESPOSTA** ✅ **CORRIGIDO — ALTO**
 
 **Arquivo:** `src/services/auth.service.ts` (linhas 30, 46)
 
-**Descrição:** As funções `registerUser` e `authenticateUser` retornam o objeto `user` **completo**, incluindo o hash bcrypt da senha:
+**Correção aplicada:** `registerUser` usa um `select` explícito sem o campo `password`. `loginUser` valida o hash bcrypt e remove o campo antes de retornar o usuário:
 
 ```typescript
 return newUser; // ❌ Inclui campo password com hash bcrypt
@@ -833,9 +833,9 @@ npm audit fix
 - [ ] **1.4** Implementar autorização por `userId` em `orders.service.ts`
 
 #### Dia 5: Correção de Dados Sensíveis
-- [ ] **1.3** Remover campo `password` de `registerUser` em `auth.service.ts`
-- [ ] **1.3** Remover campo `password` de `authenticateUser` em `auth.service.ts`
-- [ ] **1.3** Testar endpoints `/auth/register` e `/auth/signin`
+- [x] **1.3** Remover campo `password` de `registerUser` em `auth.service.ts`
+- [x] **1.3** Remover campo `password` de `loginUser` em `auth.service.ts`
+- [ ] **1.3** Testar endpoints `/auth/register` e `/auth/login`
 
 ---
 

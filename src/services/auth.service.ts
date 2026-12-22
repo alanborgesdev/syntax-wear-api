@@ -24,6 +24,17 @@ export const registerUser = async (payload: RegisterRequest) => {
             phone: payload.phone,
             role: "USER",
         },
+        select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            cpf: true,
+            phone: true,
+            birthDate: true,
+            createdAt: true,
+            role: true,
+        },
     });
 
     return newUser;
@@ -43,5 +54,7 @@ export const loginUser = async (data: AuthRequest) => {
     if (!isValidPassword) {
         throw new Error("Senha inválida");
     }
-    return user;
+
+    const { password: _, ...userWithoutPassword } = user;
+    return userWithoutPassword;
 };
