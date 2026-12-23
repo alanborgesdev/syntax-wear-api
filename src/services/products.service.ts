@@ -80,7 +80,10 @@ export const getProducts = async (filter: ProductFilters) => {
             totalPages: Math.ceil(total / limit),
         };
     } catch (error) {
-        console.error("Erro ao buscar produtos:", error);
+        console.error(
+            "Erro ao buscar produtos:",
+            error instanceof Error ? error.name : "UnknownError",
+        );
         throw error;
     }
 };

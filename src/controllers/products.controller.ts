@@ -1,6 +1,5 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { CreateProduct, ProductFilters } from "../types/index.js";
-import slugify from "slugify";
 
 import {
     getProductById,
@@ -15,6 +14,7 @@ import {
     productFiltersSchema,
     updateProductSchema,
 } from "../utils/validators.js";
+import { generateSlug } from "../utils/slug.js";
 
 export const listProducts = async (
     request: FastifyRequest<{ Querystring: ProductFilters }>,
@@ -39,11 +39,7 @@ export const createNewProduct = async (
 ) => {
     const body = request.body;
 
-    body.slug = slugify(body.name, {
-        lower: true,
-        strict: true,
-        locale: "pt-BR",
-    });
+    body.slug = generateSlug(body.name, "pt-BR");
 
     const validate = createProductSchema.parse(body);
     await createProduct(validate);
@@ -64,11 +60,7 @@ export const updateExistingProduct = async (
     const validate = updateProductSchema.parse(body);
 
     if (validate.name) {
-        validate.slug = slugify(validate.name, {
-            lower: true,
-            strict: true,
-            locale: "pt-BR",
-        });
+        validate.slug = generateSlug(validate.name, "pt-BR");
     }
 
     const product = await updateProduct(Number(id), validate);

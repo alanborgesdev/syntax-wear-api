@@ -1,5 +1,4 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-import slugify from "slugify";
 import type {
     CategoryFilters,
     CreateCategory,
@@ -18,6 +17,7 @@ import {
     createCategorySchema,
     updateCategorySchema,
 } from "../utils/validators.js";
+import { generateSlug } from "../utils/slug.js";
 
 export const listCategories = async (
     request: FastifyRequest<{ Querystring: CategoryFilters }>,
@@ -46,11 +46,7 @@ export const createNewCategory = async (
     const body = createCategorySchema.parse(request.body);
     const category = await createCategory({
         ...body,
-        slug: slugify(body.name, {
-            lower: true,
-            strict: true,
-            locale: "pt",
-        }),
+        slug: generateSlug(body.name, "pt"),
     });
 
     reply.status(201).send({ message: "Categoria criada com sucesso" });
@@ -69,11 +65,7 @@ export const updateExistingCategory = async (
         ...body,
         ...(body.name
             ? {
-                  slug: slugify(body.name, {
-                      lower: true,
-                      strict: true,
-                      locale: "pt",
-                  }),
+                  slug: generateSlug(body.name, "pt"),
               }
             : {}),
     };

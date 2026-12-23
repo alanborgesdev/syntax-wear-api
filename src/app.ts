@@ -17,7 +17,40 @@ import { errorHandler } from "./middlewares/error.midddleware.js";
 const PORT = parseInt(process.env.PORT ?? "3000");
 
 const fastify = Fastify({
-    logger: true,
+    logger: {
+        level: process.env.LOG_LEVEL ?? "info",
+        redact: {
+            paths: [
+                "req.body",
+                "req.headers.authorization",
+                "req.headers.cookie",
+                "req.headers['set-cookie']",
+                "res.headers['set-cookie']",
+            ],
+            censor: "[REDACTED]",
+        },
+        serializers: {
+            req(request) {
+                return {
+                    method: request.method,
+                    url: request.url.split("?")[0] ?? request.url,
+                };
+            },
+            res(reply) {
+                return {
+                    statusCode: reply.statusCode,
+                };
+            },
+            err(error) {
+                return {
+                    type: error.name,
+                    message: "Request failed",
+                    stack: error.stack?.split("\n").slice(1).join("\n") ?? "",
+                    ...(error.code ? { code: error.code } : {}),
+                };
+            },
+        },
+    },
 });
 
 fastify.register(jwt, {

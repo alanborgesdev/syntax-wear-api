@@ -22,19 +22,59 @@ const orderIncludes = {
     user: { select: userSelection },
 };
 
-export const getOrders = async (filters: OrderFilters) => {
+const getRequesterIsAdmin = async (requestingUserId: number) => {
+    const user = await prisma.user.findUnique({
+        where: { id: requestingUserId },
+        select: { role: true },
+    });
+
+    if (!user) {
+        throw new Error("Usuário não encontrado");
+    }
+
+    return user.role === "ADMIN";
+};
+
+const ensureOrderAccess = async (
+    id: number,
+    requestingUserId: number,
+    isAdmin: boolean,
+    activeOnly = true,
+) => {
+    const order = await prisma.order.findFirst({
+        where: { id, ...(activeOnly ? { active: true } : {}) },
+        select: { userId: true },
+    });
+
+    if (!order) {
+        throw new Error("Pedido não encontrado");
+    }
+
+    if (!isAdmin && order.userId !== requestingUserId) {
+        throw new Error("Você não tem permissão para acessar este pedido");
+    }
+};
+
+export const getOrders = async (
+    filters: OrderFilters,
+    requestingUserId: number,
+) => {
+    const isAdmin = await getRequesterIsAdmin(requestingUserId);
     const page = filters.page ?? 1;
     const limit = filters.limit ?? 10;
     const skip = (page - 1) * limit;
 
-    const where: Prisma.OrderWhereInput = { active: true };
+    const where: Prisma.OrderWhereInput = {
+        active: true,
+        ...(!isAdmin
+            ? { userId: requestingUserId }
+            : filters.userId !== undefined
+              ? { userId: filters.userId }
+              : {}),
+    };
 
     if (filters.status) {
         where.status = filters.status;
-    }
-
-    if (filters.userId !== undefined) {
-        where.userId = filters.userId;
     }
 
     if (filters.startDate || filters.endDate) {
@@ -51,7 +91,17 @@ export const getOrders = async (filters: OrderFilters) => {
             take: limit,
             orderBy: { createdAt: "desc" },
             include: {
-                items: { include: { product: true } },
+                items: {
+                    include: {
+                        product: {
+                            select: {
+                                id: true,
+                                name: true,
+                                slug: true,
+                            },
+                        },
+                    },
+                },
                 user: { select: userSelection },
             },
         }),
@@ -67,7 +117,13 @@ export const getOrders = async (filters: OrderFilters) => {
     };
 };
 
-export const getOrderById = async (id: number) => {
+export const getOrderById = async (
+    id: number,
+    requestingUserId: number,
+) => {
+    const isAdmin = await getRequesterIsAdmin(requestingUserId);
+    await ensureOrderAccess(id, requestingUserId, isAdmin);
+
     const order = await prisma.order.findFirst({
         where: { id, active: true },
         include: orderIncludes,
@@ -80,10 +136,28 @@ export const getOrderById = async (id: number) => {
     return order;
 };
 
-export const createOrder = async (data: CreateOrder) => {
-    if (data.userId !== undefined) {
+export const createOrder = async (
+    data: CreateOrder,
+    requestingUserId: number,
+) => {
+    const isAdmin = await getRequesterIsAdmin(requestingUserId);
+
+    if (
+        !isAdmin &&
+        data.userId !== undefined &&
+        data.userId !== requestingUserId
+    ) {
+        throw new Error("Você não pode criar pedido para outro usuário");
+    }
+
+    const orderUserId =
+        isAdmin && data.userId !== undefined
+            ? data.userId
+            : requestingUserId;
+
+    if (orderUserId !== requestingUserId) {
         const user = await prisma.user.findUnique({
-            where: { id: data.userId },
+            where: { id: orderUserId },
             select: { id: true },
         });
 
@@ -197,9 +271,7 @@ export const createOrder = async (data: CreateOrder) => {
 
         return transaction.order.create({
             data: {
-                ...(data.userId !== undefined
-                    ? { user: { connect: { id: data.userId } } }
-                    : {}),
+                user: { connect: { id: orderUserId } },
                 total,
                 status: "PENDING",
                 shippingAddress: data.shippingAddress,
@@ -227,9 +299,20 @@ export const createOrder = async (data: CreateOrder) => {
     });
 };
 
-export const updateOrder = async (id: number, data: UpdateOrder) => {
+export const updateOrder = async (
+    id: number,
+    data: UpdateOrder,
+    requestingUserId: number,
+) => {
+    const isAdmin = await getRequesterIsAdmin(requestingUserId);
+    await ensureOrderAccess(id, requestingUserId, isAdmin);
+
     const updated = await prisma.order.updateMany({
-        where: { id, active: true },
+        where: {
+            id,
+            active: true,
+            ...(!isAdmin ? { userId: requestingUserId } : {}),
+        },
         data,
     });
 
@@ -249,9 +332,15 @@ export const updateOrder = async (id: number, data: UpdateOrder) => {
     return order;
 };
 
-export const deleteOrder = async (id: number) => {
+export const deleteOrder = async (id: number, requestingUserId: number) => {
+    const isAdmin = await getRequesterIsAdmin(requestingUserId);
+    await ensureOrderAccess(id, requestingUserId, isAdmin, false);
+
     const updated = await prisma.order.updateMany({
-        where: { id },
+        where: {
+            id,
+            ...(!isAdmin ? { userId: requestingUserId } : {}),
+        },
         data: { status: "CANCELLED" },
     });
 

@@ -4,40 +4,40 @@
 **Data de análise original:** 02 de dezembro de 2025  
 **Última auditoria do estado real do código:** 22 de dezembro de 2026  
 **Total de issues identificados:** 30  
-**Issues totalmente resolvidos entre os itens do plano:** 2 ✅  
-**Issues parcialmente resolvidos:** 5 ⚠️  
-**Issues pendentes:** 17 ❌  
+**Issues totalmente resolvidos entre os itens do plano:** 4 ✅  
+**Issues parcialmente resolvidos:** 4 ⚠️  
+**Issues pendentes:** 15 ❌  
 **Severidade Crítica pendente:** 2 🔴  
-**Severidade Alta pendente:** 5 🟠  
-**Severidade Média pendente:** 14 🟡  
+**Severidade Alta pendente:** 4 🟠  
+**Severidade Média pendente:** 12 🟡  
 **Severidade Baixa pendente:** 1 🟢
 
 ---
 
 ## 🔎 AUDITORIA REALIZADA EM 22/12/2026
 
-Esta seção registra o estado confirmado no código atual. Atenção: descrições anteriores que indicavam correção dos itens 1.2 e 1.3 estavam incorretas.
+Esta seção registra o estado confirmado no código atual.
 
 | Item | Status confirmado | Evidência no código |
 |---|---|---|
 | 1.1 Credenciais expostas | ⚠️ PARCIAL | `.env.example` usa placeholders e `.env` está no `.gitignore`, mas rotações de `DATABASE_URL`/`JWT_SECRET` e limpeza do histórico Git não podem ser confirmadas apenas pelo código |
 | 1.2 Autenticação comentada | ✅ CORRIGIDO | Todos os pedidos exigem autenticação; criação, atualização e exclusão de produtos/categorias exigem autenticação e papel `ADMIN` |
 | 1.3 Hash da senha na resposta | ✅ CORRIGIDO | `registerUser` usa Prisma `select` sem `password`; `loginUser` remove o hash antes de retornar |
-| 1.4 Autorização em pedidos | ❌ PENDENTE | Serviços de pedidos não recebem nem validam o usuário autenticado; `createOrder` aceita `userId` arbitrário |
-| 1.5 N+1 em pedidos | ⚠️ PARCIAL | Prisma realiza `include` relacionado em uma única query principal; a listagem ainda carrega itens/produtos, sem categoria |
+| 1.4 Autorização em pedidos | ✅ CORRIGIDO | Listagens são limitadas ao dono; consulta, atualização e cancelamento verificam proprietário ou ADMIN; criação usa o usuário autenticado e rejeita `userId` de terceiros |
+| 1.5 N+1 em pedidos | ⚠️ PARCIAL | Não há consulta Prisma dentro de loop por pedido/item; a listagem agora seleciona apenas `id`, `name` e `slug` dos produtos relacionados. Falta confirmar a quantidade de SQL executada no ambiente |
 | 2.1 Rate limiting | ❌ PENDENTE | Nenhum plugin `@fastify/rate-limit` ou configuração equivalente |
 | 2.2 Índices Prisma | ❌ PENDENTE | Os modelos não possuem nenhuma declaração `@@index` |
 | 2.3 Cache Redis | ❌ PENDENTE | Não há Redis, `ioredis` ou cache implementado |
-| 3.1 CORS restrito | ❌ PENDENTE | `cors` usa `origin: true`, aceitando qualquer origem |
+| 3.1 CORS restrito | ❌ PENDENTE | CORS usa `origin: true`, aceitando qualquer origem |
 | 3.2 HTTPS/HSTS | ❌ PENDENTE | Não há HTTPS enforcement ou HSTS; a aplicação inicia diretamente com `fastify.listen` |
-| 3.3 Serializers de log | ⚠️ PARCIAL | Fastify usa logger básico, mas não há serializers para ocultar corpo, headers ou dados sensíveis |
+| 3.3 Serializers de log | ✅ CORRIGIDO | Logger remove body e headers da serialização de request/response, redige campos sensíveis e sanitiza mensagens/stack de erro |
 | 3.4 Sanitização de endereço | ⚠️ PARCIAL | Existem validações básicas no Zod, mas não há limites máximos nem `trim()` em todos os campos |
-| 3.5 Proteção CSRF | ❌ PENDENTE | Não há plugin ou validação CSRF |
+| 3.5 Proteção CSRF | ⚪ NÃO APLICÁVEL NO MODELO ATUAL | A API autentica por JWT no header `Authorization: Bearer`; não usa cookie de autenticação enviado automaticamente pelo navegador |
 | 3.6 Limites em arrays | ❌ PENDENTE | `colors`, `sizes` e `images` não têm `.max()` |
 | 4.1 Paginação por cursor | ❌ PENDENTE | Produtos, categorias e pedidos continuam usando `skip/take` por página |
 | 4.2 Compressão | ❌ PENDENTE | Não há `@fastify/compress` |
 | 5.1 Uso de `any` | ❌ PENDENTE | Existem filtros/ordenadores tipados com `any` em `products.service.ts` e uso de `as any` em JSON |
-| 5.2 Duplicação de slug | ❌ PENDENTE | Geração de slug é duplicada nos controllers de produtos e categorias |
+| 5.2 Duplicação de slug | ✅ CORRIGIDO | Produtos e categorias usam `generateSlug` de `src/utils/slug.ts`, preservando o locale de cada entidade |
 | 5.3 Logging estruturado | ⚠️ PARCIAL | Existe logger do Fastify, mas há uso de `console.error` e falta de serializers |
 | 5.4 Testes | ❌ PENDENTE | Não há Vitest, script `test` ou arquivos de teste |
 | 5.5 Tratamento de erros | ❌ PENDENTE | O handler 500 retorna `debug: error.message` |
@@ -130,63 +130,27 @@ const newUser = await prisma.user.create({
 
 ---
 
-### 1.4 **FALTA DE VALIDAÇÃO DE AUTORIZAÇÃO EM PEDIDOS** ⚠️ **ALTO**
+### 1.4 **FALTA DE VALIDAÇÃO DE AUTORIZAÇÃO EM PEDIDOS** ✅ **CORRIGIDO — ALTO**
 
 **Arquivo:** `src/services/orders.service.ts` (funções `getOrderById`, `updateOrder`, `deleteOrder`)
 
-**Descrição:** Não há verificação se o usuário autenticado pode acessar/modificar o pedido. Qualquer usuário autenticado pode:
-- Ver pedidos de outros usuários: `GET /orders/:id`
-- Atualizar status de pedidos de outros: `PUT /orders/:id`
-- Cancelar pedidos de outros: `DELETE /orders/:id`
+**Correção aplicada:** Os serviços de pedidos verificam a identidade autenticada e o papel atual do usuário no banco. Usuários comuns só listam seus pedidos e só consultam, atualizam ou cancelam pedidos próprios. Administradores podem consultar e gerenciar pedidos de todos os usuários. Na criação, o `userId` é derivado do usuário autenticado; usuários comuns não podem criar pedidos em nome de terceiros.
 
 **Risco:** Quebra de privacidade e integridade de dados.
 
-**Ação necessária:**
-```typescript
-// Em orders.service.ts - getOrderById
-export async function getOrderById(id: number, requestingUserId: number, isAdmin: boolean) {
-  const order = await prisma.order.findUnique({ where: { id }, include: {...} });
-  
-  if (!order) throw new Error('Pedido não encontrado');
-  
-  // Verificar se o usuário pode acessar o pedido
-  if (!isAdmin && order.userId !== requestingUserId) {
-    throw new Error('Você não tem permissão para acessar este pedido');
-  }
-  
-  return order;
-}
-```
+**Respostas:** requisições sem permissão retornam HTTP 403; pedidos inexistentes retornam HTTP 404.
 
 ---
 
-### 1.5 **N+1 QUERIES EM LISTAGEM DE PEDIDOS** ⚠️ **CRÍTICO**
+### 1.5 **N+1 QUERIES EM LISTAGEM DE PEDIDOS** ⚠️ **EM VERIFICAÇÃO**
 
 **Arquivo:** `src/services/orders.service.ts` (linhas 22-46)
 
-**Descrição:** A query `getOrders` usa `include` para carregar `user`, `items`, `product` e `category` para **TODOS** os pedidos da página:
+**Auditoria:** `getOrders` executa `findMany` e `count` em paralelo e não faz consultas dentro de loops por pedido ou item. O uso de `include` no Prisma, por si só, não prova N+1; a estratégia interna pode variar conforme versão/configuração. A listagem não inclui `category`. O `product: true` carregava todos os campos do produto sem necessidade para a resposta documentada.
 
-```typescript
-include: {
-  user: { select: { id, firstName, lastName, email } },
-  items: {
-    include: {
-      product: {
-        include: { category: true }
-      }
-    }
-  }
-}
-```
+**Otimização aplicada:** a listagem mantém os itens e o usuário, mas seleciona apenas `id`, `name` e `slug` do produto relacionado. A busca detalhada do pedido continua incluindo a categoria.
 
-**Impacto:**
-- Se um pedido tem 10 items, são **10 queries adicionais** para buscar produtos + 10 queries para categorias
-- Página com 10 pedidos = **1 query (orders) + até 200 queries (items/products/categories)**
-- Latência altíssima em produção
-- Sobrecarga no banco PostgreSQL
-
-**Ação necessária:**
-3. Para metodos de get all, pode deixar sem o include, deixar apenas nos metodos de get by id
+**Validação pendente:** habilitar temporariamente logging de queries em ambiente local e verificar o número de consultas de `GET /orders`; não registrar nem compartilhar parâmetros que possam conter dados pessoais.
 
 ---
 
@@ -331,30 +295,18 @@ export const getProducts = async (filter: ProductFilters) => {
 
 **Arquivo:** `src/app.ts` (linha 21)
 
-**Descrição:**
+**Estado atual:** O CORS aceita qualquer origem e permite credenciais:
+
 ```typescript
 fastify.register(cors, {
-	origin: true, // ❌ Aceita QUALQUER origem
-	credentials: true,
+    origin: true,
+    credentials: true,
 });
 ```
 
-**Risco:**
-- Qualquer site pode fazer requisições para a API
-- CSRF (Cross-Site Request Forgery) facilitado
-- Credenciais (cookies/tokens) podem ser enviadas de qualquer origem
+**Risco:** qualquer origem pode fazer chamadas à API; esse comportamento não substitui proteção CSRF.
 
-**Ação necessária:**
-```typescript
-fastify.register(cors, {
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://syntaxwear.com.br', 'https://admin.syntaxwear.com.br']
-    : true,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-});
-```
+**Ação necessária:** restringir `origin` às origens legítimas do frontend em uma etapa própria de correção do CORS.
 
 ---
 
@@ -385,44 +337,11 @@ if (process.env.NODE_ENV === 'production') {
 
 ---
 
-### 3.3 **LOGS COM INFORMAÇÕES SENSÍVEIS** ⚠️ **MÉDIO**
+### 3.3 **LOGS COM INFORMAÇÕES SENSÍVEIS** ✅ **CORRIGIDO — MÉDIO**
 
 **Arquivo:** `src/app.ts` (linha 11)
 
-**Descrição:**
-```typescript
-const fastify = Fastify({
-	logger: true, // ❌ Loga TODAS as requisições, incluindo body com senhas
-});
-```
-
-**Risco:** 
-- Senhas em texto claro podem ser gravadas em logs
-- Tokens JWT podem vazar em logs
-- Dados pessoais (CPF, telefone) gravados em arquivos de log
-
-**Ação necessária:**
-```typescript
-const fastify = Fastify({
-  logger: {
-    level: process.env.LOG_LEVEL || 'info',
-    serializers: {
-      req(request) {
-        return {
-          method: request.method,
-          url: request.url,
-          // ❌ NÃO logar body, headers com Authorization
-        };
-      },
-      res(reply) {
-        return {
-          statusCode: reply.statusCode,
-        };
-      }
-    }
-  }
-});
-```
+**Correção aplicada em `src/app.ts`:** os serializers de request registram somente método e caminho sem query string; os serializers de response registram somente o status HTTP. Body e headers de autenticação/cookies são redigidos, e erros são serializados sem mensagem ou primeira linha do stack, que poderiam conter dados sensíveis.
 
 ---
 
@@ -449,18 +368,11 @@ street: z.string().min(1).max(200).trim(),
 
 ---
 
-### 3.5 **FALTA DE PROTEÇÃO CSRF** ⚠️ **MÉDIO**
+### 3.5 **PROTEÇÃO CSRF — NÃO APLICÁVEL AO MODELO ATUAL**
 
-**Descrição:** Não há implementação de tokens CSRF para operações de estado mutável (POST, PUT, DELETE).
+**Estado atual:** A autenticação usa JWT enviado explicitamente no header `Authorization: Bearer`, e a API não define nem lê cookies de autenticação. O navegador não anexa esse token automaticamente a requisições cross-site, portanto o fluxo atual não depende de proteção CSRF por token.
 
-**Risco:** Atacante pode forçar usuário autenticado a executar ações não intencionais (criar pedido, deletar produto).
-
-**Ação necessária:**
-```typescript
-import csrf from '@fastify/csrf-protection';
-
-fastify.register(csrf);
-```
+**Decisão:** Não instalar `@fastify/csrf-protection` neste momento. Reavaliar esta etapa se a autenticação passar a usar cookies ou outro mecanismo de credenciais enviado automaticamente pelo navegador.
 
 ---
 
@@ -581,33 +493,18 @@ shippingAddress: data.shippingAddress as Prisma.JsonObject,
 
 ---
 
-### 5.2 **DUPLICAÇÃO DE CÓDIGO EM CONTROLLERS** ⚠️ **MÉDIO**
+### 5.2 **DUPLICAÇÃO DE CÓDIGO EM CONTROLLERS** ✅ **CORRIGIDO — MÉDIO**
 
 **Arquivos:**
 - `src/controllers/products.controller.ts`
 - `src/controllers/categories.controller.ts`
 
-**Descrição:** Lógica de geração de slug é duplicada:
+**Correção aplicada:** a transformação está centralizada em `src/utils/slug.ts`. O locale continua específico por entidade (`pt-BR` para produtos e `pt` para categorias), preservando os slugs existentes.
 
 ```typescript
-// products.controller.ts (linha 13)
-body.slug = slugify(body.name, { lower: true, strict: true, locale: "pt" });
-
-// categories.controller.ts (linha 12)
-body.slug = slugify(body.name, { lower: true, strict: true, locale: "pt" });
-```
-
-**Impacto:** Alterações precisam ser replicadas em múltiplos lugares.
-
-**Ação necessária:**
-```typescript
-// src/utils/slug.ts
-export function generateSlug(text: string): string {
-  return slugify(text, { lower: true, strict: true, locale: "pt" });
+export function generateSlug(text: string, locale: "pt" | "pt-BR"): string {
+    return slugify(text, { lower: true, strict: true, locale });
 }
-
-// Usar em controllers
-body.slug = generateSlug(body.name);
 ```
 
 ---
@@ -830,7 +727,7 @@ npm audit fix
 - [x] **1.2** Aplicar `authenticate` em todas as rotas de `orders.routes.ts`
 - [x] **1.2** Criar `src/middlewares/admin.middleware.ts` com verificação de role
 - [x] **1.2** Aplicar `requireAdmin` em rotas de produtos e categorias
-- [ ] **1.4** Implementar autorização por `userId` em `orders.service.ts`
+- [x] **1.4** Implementar autorização por `userId` em listagem, consulta, atualização, cancelamento e criação de pedidos
 
 #### Dia 5: Correção de Dados Sensíveis
 - [x] **1.3** Remover campo `password` de `registerUser` em `auth.service.ts`
@@ -846,7 +743,7 @@ npm audit fix
 - [ ] **2.1** Configurar rate limit global em `app.ts` (100 req/15min)
 - [ ] **2.1** Configurar rate limit específico para `/auth` (5 req/15min)
 - [ ] **3.1** Restringir CORS em `app.ts` baseado em `NODE_ENV`
-- [ ] **3.5** Instalar e configurar `@fastify/csrf-protection`
+- [x] **3.5** Confirmar que CSRF não se aplica enquanto a autenticação usar JWT no header Bearer, sem cookies de autenticação
 
 #### Dia 3-4: Índices no Banco
 - [ ] **2.2** Adicionar `@@index([categoryId])` em `Product`
@@ -862,9 +759,10 @@ npm audit fix
 - [ ] **2.2** Executar `npm run prisma:migrate`
 
 #### Dia 5: Validação de N+1 Queries
-- [ ] **1.5** Habilitar logging de queries em `src/utils/prisma.ts`
+- [ ] **1.5** Habilitar temporariamente logging de queries em ambiente local
 - [ ] **1.5** Executar `GET /orders` e analisar logs
-- [ ] **1.5** Se confirmado N+1, implementar otimização
+- [x] **1.5** Reduzir os campos carregados do produto na listagem de pedidos
+- [ ] **1.5** Se confirmado N+1, aplicar otimização adequada à estratégia de carregamento observada
 
 ---
 
@@ -883,7 +781,7 @@ npm audit fix
 - [ ] **4.2** Instalar `@fastify/compress`
 - [ ] **4.2** Configurar compressão em `app.ts`
 - [ ] **3.2** Configurar HTTPS/HSTS para produção
-- [ ] **3.3** Configurar serializers de log para ocultar dados sensíveis
+- [x] **3.3** Configurar serializers de log para ocultar dados sensíveis
 - [ ] **3.4** Adicionar validação `.trim()` e `.max()` em strings do Zod
 - [ ] **3.6** Adicionar `.max()` em arrays (`colors`, `images`, `sizes`)
 
@@ -900,9 +798,9 @@ npm audit fix
 - [ ] **5.6** Substituir `process.env` por imports de `env` em toda aplicação
 
 #### Dia 3: Refatorar Duplicação
-- [ ] **5.2** Criar `src/utils/slug.ts` com função `generateSlug`
-- [ ] **5.2** Refatorar `products.controller.ts` para usar `generateSlug`
-- [ ] **5.2** Refatorar `categories.controller.ts` para usar `generateSlug`
+- [x] **5.2** Criar `src/utils/slug.ts` com função `generateSlug`
+- [x] **5.2** Refatorar `products.controller.ts` para usar `generateSlug`
+- [x] **5.2** Refatorar `categories.controller.ts` para usar `generateSlug`
 - [ ] **5.3** Substituir `console.error` por `fastify.log.error` em controllers
 
 #### Dia 4-5: Implementar Testes
@@ -992,7 +890,7 @@ Antes de fazer deploy em produção, **OBRIGATORIAMENTE** verificar:
 - [ ] CORS restrito a domínios autorizados
 - [ ] Índices criados no banco de dados
 - [ ] HTTPS configurado
-- [ ] Logs não expõem dados sensíveis
+- [x] Logs não expõem dados sensíveis
 - [ ] Testes passando (cobertura mínima 80%)
 - [ ] `npm audit` sem vulnerabilidades críticas
 - [ ] Variáveis de ambiente validadas
