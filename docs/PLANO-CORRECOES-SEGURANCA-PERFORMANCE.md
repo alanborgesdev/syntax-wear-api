@@ -4,9 +4,11 @@
 **Data de análise original:** 02 de dezembro de 2025  
 **Última auditoria do estado real do código:** 22 de dezembro de 2026  
 **Total de issues identificados:** 30  
-**Issues totalmente resolvidos entre os itens do plano:** 4 ✅  
-**Issues parcialmente resolvidos:** 4 ⚠️  
-**Issues pendentes:** 15 ❌  
+**Itens do checklist principal:** 24  
+**Itens totalmente resolvidos:** 5 ✅  
+**Itens parcialmente resolvidos:** 5 ⚠️  
+**Itens pendentes:** 13 ❌  
+**Itens não aplicáveis no modelo atual:** 1 ⚪  
 **Severidade Crítica pendente:** 2 🔴  
 **Severidade Alta pendente:** 4 🟠  
 **Severidade Média pendente:** 12 🟡  
@@ -38,7 +40,7 @@ Esta seção registra o estado confirmado no código atual.
 | 4.2 Compressão | ❌ PENDENTE | Não há `@fastify/compress` |
 | 5.1 Uso de `any` | ❌ PENDENTE | Existem filtros/ordenadores tipados com `any` em `products.service.ts` e uso de `as any` em JSON |
 | 5.2 Duplicação de slug | ✅ CORRIGIDO | Produtos e categorias usam `generateSlug` de `src/utils/slug.ts`, preservando o locale de cada entidade |
-| 5.3 Logging estruturado | ⚠️ PARCIAL | Existe logger do Fastify, mas há uso de `console.error` e falta de serializers |
+| 5.3 Logging estruturado | ⚠️ PARCIAL | Existem logger e serializers do Fastify, mas ainda há `console.error` em services e falta padronização de contexto/requestId |
 | 5.4 Testes | ❌ PENDENTE | Não há Vitest, script `test` ou arquivos de teste |
 | 5.5 Tratamento de erros | ❌ PENDENTE | O handler 500 retorna `debug: error.message` |
 | 5.6 Variáveis de ambiente | ⚠️ PARCIAL | `.env.example` existe, mas não há schema Zod nem configuração central `src/config/env.ts` |
@@ -51,6 +53,68 @@ Esta seção registra o estado confirmado no código atual.
 - Criação de pedidos e baixa de estoque executadas em transação Prisma
 - Listagens de produtos e categorias usam queries contadas em paralelo
 - `.env` está excluído pelo `.gitignore` e `.env.example` não contém valores reais
+
+---
+
+## ✅ Atualização consolidada em 22/12/2026
+
+### Melhorias já realizadas
+
+| Área | Implementação confirmada |
+|---|---|
+| Autenticação | Todas as rotas de pedidos usam `authenticate`; criação, atualização e exclusão de produtos/categorias usam `authenticate` + `requireAdmin` |
+| Autorização de pedidos | Listagem limitada ao usuário; consulta, atualização e cancelamento verificam dono ou `ADMIN`; criação deriva o usuário autenticado |
+| Dados sensíveis | Registro e login não retornam o campo `password`; CPF, telefone e email de usuários só são devolvidos conforme os retornos previstos |
+| Slugs | `src/utils/slug.ts` centraliza a geração de slugs para produtos e categorias |
+| Logging | Fastify usa redact/serializers para ocultar body, autorização, cookies e detalhes internos de erros |
+| Healthcheck | Existe `GET /health` |
+| Integridade de pedidos | Criação de pedido, validação de estoque e baixa de estoque usam transação Prisma |
+| Transações e consultas | Categoria/produto usam soft delete; listagens de produtos/categorias usam consulta paginada com contagem |
+
+Os itens acima correspondem principalmente aos commits `850ed43`, `4ae9095` e `2588772`, além das implementações anteriores de pedidos.
+
+### 🚨 Lacunas críticas que ainda bloqueiam um deploy seguro
+
+1. **Credenciais e histórico Git**
+   - Rotacionar `DATABASE_URL` e `JWT_SECRET`.
+   - Atualizar o ambiente de produção.
+   - Confirmar que o `.env` nunca foi versionado e limpar o histórico Git, caso credenciais reais tenham sido expostas.
+   - Aplicação não valida `JWT_SECRET`; pode iniciar com uma chave ausente ou fraca.
+
+2. **Rate limiting ausente**
+   - Login, registro e criação de pedidos não têm limite de requisições.
+   - É uma pendência crítica para força bruta em autenticação, spam e abuso de APIs públicas.
+
+3. **Sem cobertura automatizada**
+   - Não existe Vitest nem arquivos `*.test.ts`/`*.spec.ts`.
+   - Não há comando `test` nem pipeline com validação automática.
+
+4. **CORS excessivamente aberto**
+   - `origin: true` aceita origens não autorizadas.
+   - Deve ser substituído por lista explícita de origens por ambiente.
+
+5. **Resposta de erro ainda expõe detalhes internos**
+   - `error.middleware.ts` devolve `debug: error.message` em respostas 500.
+   - Em produção, isso pode revelar nomes de arquivos, consultas, estrutura interna ou detalhes de dependências.
+
+6. **Variáveis de ambiente sem validação**
+   - Não existe `src/config/env.ts` nem schema Zod para `JWT_SECRET`, `DATABASE_URL`, `PORT` e `NODE_ENV`.
+   - Falhas de configuração devem impedir a inicialização.
+
+7. **Índices e auditoria de dependências pendentes**
+   - O schema Prisma não possui `@@index` para campos filtrados/ordenados.
+   - Não há registro recente de `npm audit` nem script de auditoria no `package.json`.
+
+### Lacunas altas adicionais
+
+- HTTPS/HSTS para produção ainda não foi configurado.
+- Compressão de respostas não foi instalada.
+- Cache Redis não foi implementado.
+- Paginação continua baseada em `OFFSET`.
+- Entradas Zod precisam de limites de tamanho em endereços e arrays de produto.
+- Tipos `any` ainda existem em filtros/ordenação.
+- Schemas Zod/Fastify continuam duplicados.
+- Não há CI/CD com testes, build e auditoria de segurança.
 
 ---
 
@@ -691,20 +755,23 @@ fastify.post('/register', {
 
 **Arquivo:** `package.json`
 
-**Versões incorretas:**
+**Estado confirmado em 22/12/2026:** as versões registradas no plano original estavam desatualizadas. Atualmente o projeto usa, entre outras dependências:
 
-| Pacote | Versão no projeto | Versão correta |
-|--------|------------------|----------------|
-| `bcrypt` | 6.0.0 | 5.1.1 |
-| `zod` | 4.1.13 | 3.23.8 |
-| `@prisma/client` | 5.21.0 | 5.22.0 |
-| `prisma` | 5.21.0 | 5.22.0 |
+| Pacote | Versão atual |
+|--------|--------------|
+| `bcrypt` | `^6.0.0` |
+| `zod` | `^4.6.7` |
+| `@prisma/client` | `^6.19.3` |
+| `prisma` | `^6.19.3` |
+
+**Pendência real:** não assumir que uma versão é vulnerável somente pelo número. Executar `npm audit --omit=dev`, revisar os avisos e atualizar apenas as versões afetadas com validação de compatibilidade.
 
 **Ação necessária:**
 ```bash
-npm install bcrypt@5.1.1 zod@3.23.8 @prisma/client@latest prisma@latest
-npm audit
+npm audit --omit=dev
 npm audit fix
+npm run build
+npm test
 ```
 
 ---
@@ -898,6 +965,6 @@ Antes de fazer deploy em produção, **OBRIGATORIAMENTE** verificar:
 
 ---
 
-**Última atualização:** 02 de dezembro de 2025  
+**Última atualização:** 22 de dezembro de 2026  
 **Responsável:** Equipe de Desenvolvimento Syntax Wear  
 **Revisão necessária:** A cada sprint (2 semanas)
